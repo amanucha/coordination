@@ -165,13 +165,15 @@ Run: `~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc
 
 ## Simple city environment (`--env city`, added 2026-11-29)
 `rotorpy/rotorpy/isaac_envs/city.py` builds a procedural city from boxes. It is static scenery only.
-- A street grid (4 m streets, a 14 m pitch, avenues along x = 0 and y = 0), 74 buildings of 6-30 m (taller towards the centre)
+- A street grid (4 m streets, a 14 m pitch, avenues along x = 0 and y = 0), **82 buildings** of 6-30 m (taller towards the centre)
   on raised blocks, and a fixed seed (the same city every run).
-- The 4 blocks around the origin are a **park**, so the circles scenario (radius <= 3.9 m) flies over open ground. Blocks within
-  1.5 m of any start position are also left as parks.
+- A clear **plaza of radius 5.5 m** around the origin (the circles scenario: radius <= 3.9 m, so a margin of >= 1.6 m). Buildings stand
+  all around it, including in the 4 blocks next to the origin. A building is left out if its footprint would reach into the
+  plaza or within 1.5 m of any start position.
 - Buildings and the ground have static collision shapes. The faithful-port drones have **no** collision shapes (they would fly through a
   building). The Pegasus Iris has collision shapes.
 - Works with both fleets: `... coordination_with_mpc_isaac.py --env city [--gui]` and `... coordination_with_mpc_pegasus.py --env city [--gui]`.
-- Check: the circles runs with and without the city give identical gamma. The Pegasus runs (no random noise) are **bit-identical**, positions included.
+- Check (82-building version): the Pegasus circles run in the city is bit-identical to the run without it (gamma and positions).
+- Check (first, 74-building version): the circles runs with and without the city give identical gamma. The Pegasus runs (no random noise) are **bit-identical**, positions included.
   The faithful-port runs differ by 2 cm (motor noise, the same as between two runs without the city). The GUI was checked with Pegasus + city.
 - Pictures (`tools/render_env.py city`): `docs/images/city_aerial.png`, `docs/images/city_drones.png`.

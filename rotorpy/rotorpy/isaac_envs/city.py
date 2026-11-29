@@ -6,16 +6,16 @@ Layout (meters, z up, ground top at z = 0):
   * a street grid with centrelines every `pitch` m along x and y (x = 0 and y = 0 are avenues),
   * the city blocks between the streets, each with 1-4 box buildings of random height (fixed seed, so it is
     the same city every run),
-  * the 4 blocks around the origin are a park (no buildings), so the paths near the origin
-    (the circles scenario: radius <= 3.9 m) stay clear,
-  * any block that overlaps `keep_clear` (list of (x, y, radius)) is also left as a park.
+  * a clear circular plaza of radius `plaza_radius` around the origin (default 5.5 m: the circles scenario has
+    radius <= 3.9 m), with buildings all around it, including in the 4 blocks next to the origin,
+  * no building footprint may come within `keep_clear` (list of (x, y, radius)) or the plaza; such buildings are left out.
 Buildings and the ground have collision shapes (static). Note: the faithful-port drones (IsaacMultirotorFleet) have
 no collision shapes, so they would fly through a building. The Pegasus Iris has collision shapes.
 """
 import numpy as np
 
 
-def build_city(stage, extent=42.0, pitch=14.0, street=4.0, seed=0, keep_clear=(), root="/World/City"):
+def build_city(stage, extent=42.0, pitch=14.0, street=4.0, seed=0, keep_clear=(), plaza_radius=5.5, root="/World/City"):
     from pxr import Gf, Sdf, UsdGeom, UsdPhysics, UsdShade
 
     rng = np.random.default_rng(seed)
@@ -58,8 +58,10 @@ def build_city(stage, extent=42.0, pitch=14.0, street=4.0, seed=0, keep_clear=()
         box(f"mark_x{k}", (0, s, 0.005), (L, 0.15, 0.01), marking, collide=False)
         box(f"mark_y{k}", (s, 0, 0.005), (0.15, L, 0.01), marking, collide=False)
 
+    clear = list(keep_clear) + [(0.0, 0.0, plaza_radius)]
+
     def overlaps_clear(x0, x1, y0, y1):
-        for (cx, cy, r) in keep_clear:
+        for (cx, cy, r) in clear:
             px, py = np.clip(cx, x0, x1), np.clip(cy, y0, y1)
             if np.hypot(px - cx, py - cy) < r:
                 return True
@@ -71,14 +73,15 @@ def build_city(stage, extent=42.0, pitch=14.0, street=4.0, seed=0, keep_clear=()
             x0, x1 = lines[i] + street / 2, lines[i + 1] - street / 2
             y0, y1 = lines[j] + street / 2, lines[j + 1] - street / 2
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-            park = (abs(cx) < pitch and abs(cy) < pitch) or overlaps_clear(x0, x1, y0, y1)
-            # block pad (sidewalk) slightly raised
-            box(f"block_{i}_{j}", (cx, cy, 0.075), (x1 - x0, y1 - y0, 0.15), grass if park else sidewalk)
-            if park:
-                continue
-            # 1, 2 or 4 buildings per block, set back 1 m from the kerb
+            near_clear = overlaps_clear(x0, x1, y0, y1)
+            # block pad slightly raised: paved, with grass where the block touches the plaza / a clear zone
+            box(f"block_{i}_{j}", (cx, cy, 0.075), (x1 - x0, y1 - y0, 0.15), grass if near_clear else sidewalk)
+            # 1, 2 or 4 buildings per block, set back 1 m from the kerb (always 4 when the block touches a clear zone,
+            # so the buildings away from it can stay)
             inner = (x0 + 1.0, x1 - 1.0, y0 + 1.0, y1 - 1.0)
             split = rng.choice([1, 2, 4], p=[0.35, 0.35, 0.30])
+            if near_clear:
+                split = 4
             cells = []
             if split == 1:
                 cells = [inner]
@@ -90,6 +93,8 @@ def build_city(stage, extent=42.0, pitch=14.0, street=4.0, seed=0, keep_clear=()
                 cells = [(inner[0], xm - 0.5, inner[2], ym - 0.5), (xm + 0.5, inner[1], inner[2], ym - 0.5),
                          (inner[0], xm - 0.5, ym + 0.5, inner[3]), (xm + 0.5, inner[1], ym + 0.5, inner[3])]
             for k, (a0, a1, b0, b1) in enumerate(cells):
+                if overlaps_clear(a0, a1, b0, b1):
+                    continue
                 dist = np.hypot(cx, cy)
                 h = float(rng.uniform(6, 14) + rng.uniform(0, 16) * np.exp(-dist / 30))   # taller towards the centre
                 mat = facades[int(rng.integers(len(facades)))]
@@ -98,7 +103,7 @@ def build_city(stage, extent=42.0, pitch=14.0, street=4.0, seed=0, keep_clear=()
                     (a1 - a0 - 0.6, b1 - b0 - 0.6, 0.3), roof)
                 n_buildings += 1
     print(f"[city] {n_buildings} buildings, {count['n']} prims, extent +/-{extent} m, street pitch {pitch} m, "
-          f"park around the origin, seed {seed}", flush=True)
+          f"clear plaza r={plaza_radius} m at the origin, {len(keep_clear)} keep-clear zones, seed {seed}", flush=True)
     return n_buildings
 
 
