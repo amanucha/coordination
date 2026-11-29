@@ -34,6 +34,7 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 | 4 | Circles scenario: rotorpy vs Isaac run and comparison (Crazyflie + Hummingbird) | done (see Results) |
 | 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`), `rotorpy_without_mpc_isaac.py`, other scenarios (tunnel/sequential, mixed, lissajous) | todo |
 | 6 | City block + air-corridor scenery (static, no algorithm change) | todo |
+| 7 | Isaac-native VARIANT: Pegasus Iris + Pegasus NonlinearController (`coordination_with_mpc_pegasus.py`) | done (see below) |
 
 ## How the Isaac vehicle works
 Each tick (`time_step` = 0.05 s), exactly like rotorpy:
@@ -127,3 +128,37 @@ In addition, all 103 files of the original repo (7ed13a9) were compared byte for
 simulator here, and gamma is the same by construction. The simulator shows up only in the flown positions. A scenario
 with `path_following=True` or `cav=True` is needed to test the feedback from the vehicle to the MPC.
 For scale: the rotorpy Crazyflie and Hummingbird runs differ from each other by up to 4.9 cm.
+
+## Isaac-native variant: Pegasus Simulator (added 2026-11-29, chosen by the user)
+**Not the faithful port.** Here the vehicle model AND the low-level controller are Pegasus's, so the flown trajectories
+are not directly comparable with rotorpy. The MPC, the trajectories and the coordination loop are unchanged.
+
+- Pegasus Simulator **v4.5.1** (made for Isaac Sim 4.5), unmodified, cloned to `~/PegasusSimulator`
+  (`git clone --branch v4.5.1 https://github.com/PegasusSimulator/PegasusSimulator.git ~/PegasusSimulator`).
+  It is loaded as a Kit extension from that folder (`rotorpy/rotorpy/vehicles/pegasus_multirotor.py`). Its `setup.py` is not run,
+  so no Isaac `.kit` file is patched. Override the location with `PEGASUS_ROOT=...`.
+- **Vehicle:** the 3DR Iris (`assets/Robots/Iris/iris.usd`, bundled with Pegasus). It is a PhysX articulation (body 1.5 kg + rotors
+  = **1.619 kg total**). Pegasus applies thrust k*w^2 at each rotor, a yaw moment and linear drag at every physics step (500 Hz). There is no motor lag.
+- **Controller:** Pegasus `examples/utils/nonlinear_controller.py` NonlinearController (geometric tracking + integral term),
+  with its own default gains, and it assumes **m = 1.5 kg**. It is fed the same reference that SE3Control gets in the original
+  (`flats[k][-1]`, the rotorpy flat output at the drone's gamma), held for one tick, as a one-row "trajectory" in its own CSV
+  format. Its `update()` runs unchanged. SE3Control is still evaluated and logged by the unchanged loop, but it does not fly the drones.
+- The initial velocity is set from the original x0 (on the path, at path speed). Wind is not modelled in this variant.
+
+Run: `~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc_pegasus.py [--gui]`
+(`--vehicle` has no effect here; the vehicle is always the Iris.)
+
+### Circles results (headless, 2026-11-29)
+| | rotorpy | faithful Isaac port | Pegasus variant |
+|---|---|---|---|
+| consensus time | 3.35 s | 3.35 s | 3.35 s |
+| gamma / u vs rotorpy | - | identical | identical (the MPC does not see the vehicle in this scenario) |
+| tracking error after 5 s, mean per drone | 2.1 / 4.5 / 6.5 cm | 2.0 / 4.4 / 6.3 cm | 3.7 / 8.8 / 15.1 cm |
+| tracking error after 5 s, max | 9.3 cm | 9.2 cm | 27.6 cm |
+| z range after 5 s | 0.997-1.002 m | 0.997-1.002 m | 0.930-0.997 m |
+
+- Pegasus flies low because the real mass (1.619 kg) is 8% above what its controller assumes (1.5 kg). Its integral term
+  corrects this only slowly. This is Pegasus as shipped; it was not tuned.
+- In all three, the large errors in the first ~5 s come from the original loop: the reference velocity (`x_dot` of
+  `trajectory.update(gamma)`) is not scaled by gamma_dot, so the drones lag while gamma_dot is far from 1 (up to 2 here).
+- GUI mode was checked (t_final 8): the same behaviour as headless.

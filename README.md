@@ -9,4 +9,8 @@ Quick start (circles scenario):
 cd rotorpy/examples
 ~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc_isaac.py --gui
 ```
+Isaac-native variant (Pegasus Iris drone + Pegasus controller, needs `~/PegasusSimulator` at tag v4.5.1):
+```bash
+~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc_pegasus.py --gui
+```
 See [PORTING.md](PORTING.md) for how it works, the validation numbers, all deviations from the original, and the plan.
