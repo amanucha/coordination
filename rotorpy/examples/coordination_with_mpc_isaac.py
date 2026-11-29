@@ -2,6 +2,7 @@
 import sys  # ISAAC:
 from isaacsim import SimulationApp  # ISAAC: Isaac Sim must start before omni/pxr modules are imported
 ISAAC_GUI = "--gui" in sys.argv  # ISAAC: watch the run in the Isaac Sim window
+ISAAC_ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else None  # ISAAC: static scenery, e.g. --env city
 simulation_app = SimulationApp({"headless": not ISAAC_GUI, "extra_args": ["--/rtx/verifyDriverVersion/enabled=false"]})  # ISAAC:
 import numpy as np
 import time
@@ -120,7 +121,7 @@ def execute_mpc(trajectories):
         flats[i] = [trajectories[i].update(x0_gamma[0][i])]
         controls[i] = [controller[i].update(times[i][-1], states[i][-1], flats[i][-1])]
         desired_trajectories[i] = [trajectories[i].update(0)["x"]]
-    fleet = IsaacMultirotorFleet(quad_params, [x0[i] for i in range(num_agents)], time_step, gui=ISAAC_GUI)  # ISAAC:
+    fleet = IsaacMultirotorFleet(quad_params, [x0[i] for i in range(num_agents)], time_step, gui=ISAAC_GUI, environment=ISAAC_ENV)  # ISAAC:
 
     min_distances = []
     execution_times = []

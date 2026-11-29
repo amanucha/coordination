@@ -33,7 +33,7 @@ class IsaacMultirotorFleet(object):
 
     def __init__(self, quad_params, initial_states, t_step, physics_dt=0.001, gui=False,
                  root_path="/World/drones", floor=True, gyroscopic_correction=True, visual_scale=None,
-                 colors=None):
+                 colors=None, environment=None):
         from isaacsim.core.api import World
         from isaacsim.core.api.objects import FixedCuboid
         from isaacsim.core.prims import RigidPrim
@@ -59,9 +59,14 @@ class IsaacMultirotorFleet(object):
         self.world.get_physics_context().set_gravity(-self.model.g)
         stage = omni.usd.get_context().get_stage()
         self.stage = stage
-        if floor:
-            UsdLux.DistantLight.Define(stage, "/World/sun").CreateIntensityAttr(1500)
-            UsdLux.DomeLight.Define(stage, "/World/sky").CreateIntensityAttr(400)
+        UsdLux.DistantLight.Define(stage, "/World/sun").CreateIntensityAttr(1500)
+        UsdLux.DomeLight.Define(stage, "/World/sky").CreateIntensityAttr(400)
+        if environment not in (None, "", "none"):
+            # static scenery (ISAAC PORT): keep 1.5 m around every start position clear of buildings
+            from rotorpy.isaac_envs.city import build_environment
+            build_environment(environment, stage, keep_clear=[(float(np.ravel(s['x'])[0]), float(np.ravel(s['x'])[1]), 1.5)
+                                                              for s in initial_states])
+        elif floor:
             self.world.scene.add(FixedCuboid(prim_path="/World/floor", name="floor",
                                              position=np.array([0, 0, -0.55]), scale=np.array([200.0, 200.0, 0.1]),
                                              color=np.array([0.5, 0.52, 0.55])))
@@ -129,7 +134,7 @@ class IsaacMultirotorFleet(object):
             p0 = np.array([np.asarray(s['x'], dtype=float).ravel() for s in initial_states])
             c = p0.mean(axis=0)
             spread = max(1.0, float(np.max(np.linalg.norm(p0 - c, axis=1))))
-            set_camera_view(eye=c + np.array([0.0, -2.5 * spread - 3, 1.8 * spread + 2]), target=c)
+            set_camera_view(eye=c + np.array([0.0, -1.6 * spread - 2, 1.0 * spread + 1.5]), target=c)
             for _ in range(3):
                 self.world.render()
 

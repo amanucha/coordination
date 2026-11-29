@@ -33,7 +33,7 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 | 3 | `coordination_with_mpc_isaac.py` (copy of `coordination_with_mpc.py`, only `# ISAAC:` lines differ), `run_scenario.py`, `scenarios/circles.py` | done |
 | 4 | Circles scenario: rotorpy vs Isaac run and comparison (Crazyflie + Hummingbird) | done (see Results) |
 | 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`), `rotorpy_without_mpc_isaac.py`, other scenarios (tunnel/sequential, mixed, lissajous) | todo |
-| 6 | City block + air-corridor scenery (static, no algorithm change) | todo |
+| 6 | Simple city scenery, `--env city` (static, no algorithm change) | done (air corridor: todo) |
 | 7 | Isaac-native VARIANT: Pegasus Iris + Pegasus NonlinearController (`coordination_with_mpc_pegasus.py`) | done (see below) |
 
 ## How the Isaac vehicle works
@@ -162,3 +162,16 @@ Run: `~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc
 - In all three, the large errors in the first ~5 s come from the original loop: the reference velocity (`x_dot` of
   `trajectory.update(gamma)`) is not scaled by gamma_dot, so the drones lag while gamma_dot is far from 1 (up to 2 here).
 - GUI mode was checked (t_final 8): the same behaviour as headless.
+
+## Simple city environment (`--env city`, added 2026-11-29)
+`rotorpy/rotorpy/isaac_envs/city.py` builds a procedural city from boxes. It is static scenery only.
+- A street grid (4 m streets, a 14 m pitch, avenues along x = 0 and y = 0), 74 buildings of 6-30 m (taller towards the centre)
+  on raised blocks, and a fixed seed (the same city every run).
+- The 4 blocks around the origin are a **park**, so the circles scenario (radius <= 3.9 m) flies over open ground. Blocks within
+  1.5 m of any start position are also left as parks.
+- Buildings and the ground have static collision shapes. The faithful-port drones have **no** collision shapes (they would fly through a
+  building). The Pegasus Iris has collision shapes.
+- Works with both fleets: `... coordination_with_mpc_isaac.py --env city [--gui]` and `... coordination_with_mpc_pegasus.py --env city [--gui]`.
+- Check: the circles runs with and without the city give identical gamma. The Pegasus runs (no random noise) are **bit-identical**, positions included.
+  The faithful-port runs differ by 2 cm (motor noise, the same as between two runs without the city). The GUI was checked with Pegasus + city.
+- Pictures (`tools/render_env.py city`): `docs/images/city_aerial.png`, `docs/images/city_drones.png`.

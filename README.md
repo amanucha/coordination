@@ -13,4 +13,8 @@ Isaac-native variant (Pegasus Iris drone + Pegasus controller, needs `~/PegasusS
 ```bash
 ~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc_pegasus.py --gui
 ```
+Simple city environment (add `--env city` to either command):
+
+![city](docs/images/city_aerial.png)
+
 See [PORTING.md](PORTING.md) for how it works, the validation numbers, all deviations from the original, and the plan.

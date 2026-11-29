@@ -38,7 +38,7 @@ def _load_pegasus():
 class PegasusFleet(object):
     """N Pegasus Iris multirotors in one Isaac Sim stage. A SimulationApp must already be running."""
 
-    def __init__(self, initial_states, t_step, physics_dt=1.0 / 500.0, gui=False, floor=True):
+    def __init__(self, initial_states, t_step, physics_dt=1.0 / 500.0, gui=False, floor=True, environment=None):
         _load_pegasus()
         import omni.timeline
         import omni.usd
@@ -72,9 +72,13 @@ class PegasusFleet(object):
         self.pg._world = World(**self.pg._world_settings)
         self.world = self.pg.world
         stage = omni.usd.get_context().get_stage()
-        if floor:
-            UsdLux.DistantLight.Define(stage, "/World/sun").CreateIntensityAttr(1500)
-            UsdLux.DomeLight.Define(stage, "/World/sky").CreateIntensityAttr(400)
+        UsdLux.DistantLight.Define(stage, "/World/sun").CreateIntensityAttr(1500)
+        UsdLux.DomeLight.Define(stage, "/World/sky").CreateIntensityAttr(400)
+        if environment not in (None, "", "none"):
+            from rotorpy.isaac_envs.city import build_environment
+            build_environment(environment, stage, keep_clear=[(float(np.ravel(s['x'])[0]), float(np.ravel(s['x'])[1]), 1.5)
+                                                              for s in initial_states])
+        elif floor:
             self.world.scene.add(FixedCuboid(prim_path="/World/floor", name="floor", position=np.array([0, 0, -0.55]),
                                              scale=np.array([200.0, 200.0, 0.1]), color=np.array([0.5, 0.52, 0.55])))
 
@@ -112,7 +116,7 @@ class PegasusFleet(object):
             P = np.array([np.asarray(s['x'], dtype=float).ravel() for s in initial_states])
             c = P.mean(axis=0)
             spread = max(1.0, float(np.max(np.linalg.norm(P - c, axis=1))))
-            set_camera_view(eye=c + np.array([0.0, -2.5 * spread - 3, 1.8 * spread + 2]), target=c)
+            set_camera_view(eye=c + np.array([0.0, -1.6 * spread - 2, 1.0 * spread + 1.5]), target=c)
             for _ in range(3):
                 self.world.render()
 
