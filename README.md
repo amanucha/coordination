@@ -13,7 +13,14 @@ Isaac-native variant (Pegasus Iris drone + Pegasus controller, needs `~/PegasusS
 ```bash
 ~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc_pegasus.py --gui
 ```
-Simple city environment (add `--env city` to either command):
+Real city from OpenStreetMap: Bryant Park, Midtown Manhattan (add `--env osm_bryant_park`; other places: `tools/fetch_osm.py`):
+
+![osm](docs/images/osm_bryant_park_gui_view.png)
+![osm aerial](docs/images/osm_bryant_park_aerial.png)
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Sky: Poly Haven HDRI (CC0).
+
+Simple procedural city (add `--env city` to either command):
 
 ![city](docs/images/city_aerial.png)
 

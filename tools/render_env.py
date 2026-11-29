@@ -33,8 +33,11 @@ fleet = IsaacMultirotorFleet(quad_params, starts, 0.05, environment=env)
 P = np.array([s['x'] for s in starts])
 c = P.mean(axis=0)
 spread = max(1.0, float(np.max(np.linalg.norm(P - c, axis=1))))
-views = {"gui_view": (c + np.array([0.0, -1.6 * spread - 2, 1.0 * spread + 1.5]), c),
+views = {"gui_view": (c + np.array([0.0, -1.6 * spread - 2, 0.4 * spread + 0.8]), c + np.array([0.0, 3.0 * spread, 0.6])),
          "aerial": (np.array([-38.0, -46.0, 42.0]), np.array([0.0, 0.0, 0.0]))}
+if env.startswith("osm_"):
+    views["aerial"] = (np.array([-190.0, -240.0, 210.0]), np.array([0.0, 20.0, 0.0]))
+    views["street"] = (np.array([0.0, -22.0, 7.0]), np.array([0.0, 30.0, 25.0]))
 cam = Camera(prim_path="/World/render_cam", resolution=(1280, 720))
 cam.initialize()
 from pxr import UsdGeom  # noqa: E402

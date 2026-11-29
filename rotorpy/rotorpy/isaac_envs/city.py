@@ -112,4 +112,7 @@ def build_environment(name, stage, **kwargs):
         return None
     if name == "city":
         return build_city(stage, **kwargs)
-    raise ValueError(f"unknown environment '{name}' (available: city)")
+    if name.startswith("osm_"):
+        from rotorpy.isaac_envs.osm_city import build_osm_city
+        return build_osm_city(stage, name[len("osm_"):], **kwargs)
+    raise ValueError(f"unknown environment '{name}' (available: city, osm_<name> for data/osm_<name>.json)")

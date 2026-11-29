@@ -33,7 +33,7 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 | 3 | `coordination_with_mpc_isaac.py` (copy of `coordination_with_mpc.py`, only `# ISAAC:` lines differ), `run_scenario.py`, `scenarios/circles.py` | done |
 | 4 | Circles scenario: rotorpy vs Isaac run and comparison (Crazyflie + Hummingbird) | done (see Results) |
 | 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`), `rotorpy_without_mpc_isaac.py`, other scenarios (tunnel/sequential, mixed, lissajous) | todo |
-| 6 | Simple city scenery, `--env city` (static, no algorithm change) | done (air corridor: todo) |
+| 6 | City scenery: `--env city` (procedural) and `--env osm_bryant_park` (real OpenStreetMap city) | done (air corridor: todo) |
 | 7 | Isaac-native VARIANT: Pegasus Iris + Pegasus NonlinearController (`coordination_with_mpc_pegasus.py`) | done (see below) |
 
 ## How the Isaac vehicle works
@@ -177,3 +177,20 @@ Run: `~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc
 - Check (first, 74-building version): the circles runs with and without the city give identical gamma. The Pegasus runs (no random noise) are **bit-identical**, positions included.
   The faithful-port runs differ by 2 cm (motor noise, the same as between two runs without the city). The GUI was checked with Pegasus + city.
 - Pictures (`tools/render_env.py city`): `docs/images/city_aerial.png`, `docs/images/city_drones.png`.
+
+## Real city from OpenStreetMap (`--env osm_<name>`, added 2026-11-29, chosen by the user)
+- `tools/fetch_osm.py <name> [LAT LON [RADIUS]]` downloads the buildings, roads and parks around a point (Overpass API) and saves
+  them in local metres to `rotorpy/rotorpy/isaac_envs/data/osm_<name>.json`, so runs are offline and reproducible.
+  Preset `bryant_park` = Bryant Park lawn, Midtown Manhattan (40.75362, -73.98317), radius 300 m, fetched 2026-11-29.
+- `rotorpy/rotorpy/isaac_envs/osm_city.py` builds it: footprints extruded to the mapped height (184 of 229 buildings have a
+  `height` tag, 2 have `building:levels`, **43 have no height -> deterministic 10-28 m stand-in**). The facades are generated
+  window textures (glass tower / stone / limestone / brick, chosen by height and OSM material) with a ground-floor storefront
+  band. Roads use their mapped (or default) widths. Parks are green areas. The sky is a real HDR image (Poly Haven CC0, served by NVIDIA,
+  downloaded once to `~/.cache/isaac_coordination`; without network the dome light is plain).
+- A building is removed if it reaches within 5.5 m of the origin or of any start position (Bryant Park: 0 removed;
+  the nearest building is 30.2 m away). Buildings and the ground have static collision shapes.
+- Limits (honest): flat roofs, no trees/street furniture, no building courtyards (OSM multipolygons are skipped), and
+  facades are repeating textures, not the real facades. The far horizon shows the sky photo's own landscape.
+- Checks: circles in `osm_bryant_park`. Pegasus is **bit-identical** to its run without the city. The faithful port has identical gamma, and its positions
+  differ by 2 cm (motor noise). The GUI was checked. Pictures: `docs/images/osm_bryant_park_*.png`.
+- Map data (c) OpenStreetMap contributors, available under the Open Database License (ODbL 1.0).

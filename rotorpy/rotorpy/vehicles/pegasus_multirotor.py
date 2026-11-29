@@ -116,7 +116,7 @@ class PegasusFleet(object):
             P = np.array([np.asarray(s['x'], dtype=float).ravel() for s in initial_states])
             c = P.mean(axis=0)
             spread = max(1.0, float(np.max(np.linalg.norm(P - c, axis=1))))
-            set_camera_view(eye=c + np.array([0.0, -1.6 * spread - 2, 1.0 * spread + 1.5]), target=c)
+            set_camera_view(eye=c + np.array([0.0, -1.6 * spread - 2, 0.4 * spread + 0.8]), target=c + np.array([0.0, 3.0 * spread, 0.6]))
             for _ in range(3):
                 self.world.render()
 
