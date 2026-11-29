@@ -175,7 +175,7 @@ class IsaacMultirotorFleet(object):
             # PhysX keeps its own state. The states passed in must be the ones returned last time.
             # 'wind' may be changed by the caller (rotorpy's wind models do that); it is read from the input.
             for i in range(self.n):
-                for key in ('x', 'v', 'q', 'w'):
+                for key in ('x', 'v', 'q', 'w', 'rotor_speeds'):
                     if not np.allclose(states[i][key], self._last_out[i][key], atol=1e-9):
                         raise RuntimeError(f"drone {i}: state['{key}'] differs from the state Isaac returned last step")
         winds = [np.asarray(s['wind'], dtype=float).ravel() for s in states]

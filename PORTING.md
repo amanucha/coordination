@@ -39,7 +39,7 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 Each tick (`time_step` = 0.05 s), exactly like rotorpy:
 1. `cmd = clip(Multirotor.get_cmd_motor_speeds(state, control))`: rotorpy's own function, held for the whole tick.
 2. 50 PhysX sub-steps of 1 ms. In each one, rotorpy's own `Multirotor.compute_body_wrench()` (thrust, yaw moment,
-   parasitic drag, rotor drag) is evaluated from the current PhysX state and applied to the rigid body,
+   parasitic drag, rotor drag, flapping moment) is evaluated from the current PhysX state and applied to the rigid body,
    together with gravity. The motor lag `tau_m` is solved exactly.
 3. Motor-speed noise (`motor_noise_std`) is added at the end of the tick, like rotorpy.
 
@@ -56,6 +56,16 @@ Errors are measured against a very precise solution (rtol 1e-10) of rotorpy's ow
 - Closed loop (SE3Control, 10 s on a circle): rotorpy and Isaac positions differ by at most **7.4e-5 m**
   (Crazyflie and Hummingbird). The tracking error is the same to 4 digits (4.005e-2 m vs 4.005e-2 m for the Crazyflie).
 - Without the explicit gyroscopic term, the body-rate error grows to 0.70 rad/s, so the term is needed and PhysX's own term is off.
+
+## "Not faked" checks (`tools/test_not_faked.py`, 2026-11-29)
+Circles scenario, t_final 8. rotorpy's `Multirotor.step` raises an error if called in all three runs.
+| mode | result | expected from physics |
+|---|---|---|
+| `no_rotorpy_step` | completes, z in [0.995, 1.003] m | the states do not come from rotorpy's integrator |
+| `zero_gravity` (PhysX only) | the drones climb to z = 1.654 m | the SE3 steady-state offset 9.81/kp_z = 9.81/15 = 0.654 m -> 1.654 m |
+| `heavy` (PhysX mass x1.5) | the drones sag to z = 0.673 m | 0.5*9.81/15 = 0.327 m -> 0.673 m |
+
+In addition, all 103 files of the original repo (7ed13a9) were compared byte for byte with this repo: 0 differences.
 
 ## Bugs found and fixed
 - **GUI mode: drones fell after ~0.3 s (2026-11-29, reported by the user).** `world.step(render=True)` calls
@@ -85,6 +95,20 @@ Errors are measured against a very precise solution (rtol 1e-10) of rotorpy's ow
    in memory, for rotorpy and Isaac runs alike. The default is the Crazyflie, as in the original. The hard-coded initial
    `rotor_speeds` 1788.53 (Crazyflie hover) in the script is left unchanged. For the Hummingbird it settles within about 25 ms (motor lag).
 8. **Visuals.** Small drones are drawn larger (visual only, no collision, no effect on the physics).
+9. **scipy version.** Inside Isaac Sim, `scipy` resolves to Isaac's bundled **scipy 1.10.1** (omni.pip.compute). The rotorpy runs
+   with the system python use **scipy 1.15.3**. numpy (1.26.4) and casadi (3.6.7, used by the MPC) are the same in both.
+   scipy is used for `Rotation` (SE3Control, the fleet) and `CubicSpline` (only with `with_delay=True`). The circles runs gave
+   bit-identical gamma/u in both runtimes. Note: once the MPC depends on the vehicle state (`path_following` or `cav`), the two
+   runtimes are a (small) extra source of difference, alongside the simulator.
+10. **Quaternion sign.** PhysX may return -q instead of q (the same rotation). The controller is unaffected, but plotted quaternions
+   may show sign jumps.
+11. **Fleet state check.** `fleet.step()` requires the states passed in (x, v, q, w, rotor_speeds) to be the ones it returned last time,
+   because PhysX keeps its own state. `wind` is the only field a caller may change. Scenarios may not set `h`, `time_step`, `A`, `B`, `T`, `wind_duration`, `nx`, `nu`
+   (run_scenario.py refuses them), because config.py derives copies of these at import time.
+
+## Found in the original (not changed, same in both simulators)
+- With `with_delay=True`, `mpc.solve(...)` in coordination_with_mpc.py is called with 9 arguments, but it takes 10 (`gamma_dot_all` is missing),
+  so that path crashes. The Isaac copy keeps it as is, by the no-change rule.
 
 ## Results
 ### Circles scenario (`scenarios/circles.py`: 3 drones, delays [4.5, 6, 0], t_final 25, plain consensus), 2026-11-29

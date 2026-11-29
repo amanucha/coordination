@@ -40,6 +40,11 @@ assert os.path.dirname(os.path.abspath(rotorpy.__file__)) == os.path.join(REPO_R
 assert "rotorpy.mpc" not in sys.modules
 
 values = dict(importlib.import_module(f"scenarios.{args.scenario}").VALUES)
+# config.py derives A, B, time_step, wind_duration (and default_winds.py binds time_step) from h at import time.
+# Changing these in memory would leave stale copies, so a scenario may not set them.
+_FORBIDDEN = {'h', 'time_step', 'A', 'B', 'T', 'wind_duration', 'nx', 'nu'}
+if _FORBIDDEN & set(values):
+    raise ValueError(f"scenario may not set {sorted(_FORBIDDEN & set(values))}: edit them in a separate config copy instead")
 if args.t_final is not None:
     values["t_final"] = args.t_final
 for k, v in values.items():
