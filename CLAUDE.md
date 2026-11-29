@@ -8,7 +8,7 @@ This repo ports the simulations of `amanucha/rotorpy_coordination` (branch `sequ
 3. **Every deviation is documented** in `PORTING.md` and reported to the user. Nothing is hidden.
 4. **Before every commit**, run `tools/check_algorithms_unchanged.sh`. It must print `OK`. Report the result honestly.
 5. **Honesty:** inspect and double-check (logs, outputs, diffs) before reporting or answering anything. Say plainly what failed or is unverified.
-6. Push progress to GitHub (`origin` = amanucha/isaacsim_coordination) as the work goes.
+6. Push progress to GitHub (`origin` = amanucha/coordination) as the work goes.
 
 ## Isaac Sim notes
 - Python: `/home/anna/isaacsim-env/bin/python`
