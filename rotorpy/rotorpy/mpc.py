@@ -84,14 +84,13 @@ class MPC:
             if j != self.agent_idx:
                 dist = ca.norm_2(self.trajs[self.agent_idx].update(gamma_i)["x"] - self.trajs[j].update(gamma_all[j])["x"])
                 in_zone = ca.logic_and(gamma_i > s_star1_sequential, gamma_i < s_star2_sequential)
-
                 sq_term = ca.if_else(
                     in_zone,
                     (gamma_i - gamma_all[j] + (j - self.agent_idx) * sequential_parameter) ** 2,
                     (gamma_i - gamma_all[j]) ** 2
                 )
                 cost = self.phi(dist) * sq_term
-        return cost 
+        return cost
 
     # competing cost
     def F_i6(self, x, gamma_all, L):
@@ -204,7 +203,7 @@ class MPC:
     
     def objective_sequential(self, x, u, gamma_all, L, gamma_dot_all):
         gamma_dot = x[1]
-        obj = (gamma_dot - 1) ** 2 + self.F_i5(x, gamma_all, L) + u ** 2
+        obj = (gamma_dot - 1) ** 2+ self.F_i5(x, gamma_all, L) + (u ** 2)
         return obj 
 
     def objective_competing(self, x, u, gamma_all, L, gamma_dot_all):
