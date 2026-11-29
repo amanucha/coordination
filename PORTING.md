@@ -1,23 +1,105 @@
 # Porting rotorpy_coordination to Isaac Sim
 
 Source: `amanucha/rotorpy_coordination`, branch `sequential`, commit 7ed13a9 (tag `rotorpy-baseline`).
+`tools/check_algorithms_unchanged.sh` proves that no original file under `rotorpy/` has been changed.
 
 ## What changes
 Only the vehicle simulator. In the original, the simulator is `Multirotor(quad_params)` and
-`mav[i].step(state, control, time_step)`. These are replaced by an Isaac Sim (PhysX) vehicle
-with the same interface and the same state dict (`x, v, q, w, wind, rotor_speeds`).
+`mav[i].step(state, control, time_step)`. These are replaced by `IsaacMultirotorFleet`
+(`rotorpy/rotorpy/vehicles/isaac_multirotor.py`). It has the same step contract and returns the same state dict
+(`x, v, q, w, wind, rotor_speeds`), but it simulates all drones as PhysX rigid bodies in Isaac Sim 4.5.
+
+## How to run
+```bash
+cd rotorpy/examples
+# original (rotorpy simulator), unmodified script:
+python3 -u run_scenario.py circles coordination_with_mpc.py
+# Isaac Sim (headless, or --gui to watch):
+~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc_isaac.py [--gui]
+# options: --vehicle crazyflie|hummingbird   --t_final SECONDS   --seed N
+python3 ../../tools/compare_runs.py plots/<rotorpy run> plots/<isaac run>
+```
+`run_scenario.py` sets the scenario values (`examples/scenarios/*.py`) on `rotorpy.config` in memory, then runs
+the script. This is the same as editing `config.py` by hand, which is how the original work picked scenarios,
+but no file is changed. Outputs are the same as in the original: `plots/<timestamp>/` (plot_data.npz, config.json,
+all plots) and `log/*.csv`.
+Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's shutdown drops the buffered print output (the run itself is not affected).
 
 ## Plan / status
 | # | Step | Status |
 |---|------|--------|
 | 1 | Repo from the original history, baseline tag, fidelity check script, rules | done |
-| 2 | `rotorpy/rotorpy/vehicles/isaac_multirotor.py`: PhysX rigid bodies with the Crazyflie mass and inertia. Rotor thrust, yaw moment, motor lag and drag come from rotorpy's Crazyflie parameters. Control is held for `time_step` with physics sub-steps | todo |
-| 3 | `examples/coordination_with_mpc_isaac.py`: a copy of `coordination_with_mpc.py` where only the vehicle lines and the Isaac startup change (`# ISAAC:`) | todo |
-| 4 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`), `rotorpy_without_mpc_isaac.py` | todo |
-| 5 | Validation: the same config in rotorpy and in Isaac. Compare gamma, consensus time, positions and min distances, and report the numbers | todo |
-| 6 | City block + air-corridor scenery (static, visual/collision only, no algorithm change) | todo |
+| 2 | `isaac_multirotor.py` (PhysX vehicle) + `tools/validate_vehicle.py` against rotorpy | done (numbers below) |
+| 3 | `coordination_with_mpc_isaac.py` (copy of `coordination_with_mpc.py`, only `# ISAAC:` lines differ), `run_scenario.py`, `scenarios/circles.py` | done |
+| 4 | Circles scenario: rotorpy vs Isaac run and comparison (Crazyflie + Hummingbird) | done (see Results) |
+| 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`), `rotorpy_without_mpc_isaac.py`, other scenarios (tunnel/sequential, mixed, lissajous) | todo |
+| 6 | City block + air-corridor scenery (static, no algorithm change) | todo |
 
-## Documented deviations (agreed with the user)
-1. **Look-ahead positions (CAV and `min_distances`).** The original calls `mav[j].step(states[j][-1], controls[j][-1], time_step)` only to read another drone's next position. rotorpy's `step` is a pure function, but Isaac physics keeps state and cannot do side-calls like this. For j < i, `states[j]` has already been updated in the same tick, so in the original that look-ahead is two steps ahead. **Decision (2026-11-29):** use every drone's real Isaac position after the current tick instead. This affects `x_min` under CAV (`cav=False` in the current config) and the logged `min_distances`.
+## How the Isaac vehicle works
+Each tick (`time_step` = 0.05 s), exactly like rotorpy:
+1. `cmd = clip(Multirotor.get_cmd_motor_speeds(state, control))`: rotorpy's own function, held for the whole tick.
+2. 50 PhysX sub-steps of 1 ms. In each one, rotorpy's own `Multirotor.compute_body_wrench()` (thrust, yaw moment,
+   parasitic drag, rotor drag) is evaluated from the current PhysX state and applied to the rigid body,
+   together with gravity. The motor lag `tau_m` is solved exactly.
+3. Motor-speed noise (`motor_noise_std`) is added at the end of the tick, like rotorpy.
 
-(More are added here as they come up. Nothing is changed without the user knowing.)
+### Vehicle validation (`tools/validate_vehicle.py`, motor noise off)
+Errors are measured against a very precise solution (rtol 1e-10) of rotorpy's own equations of motion:
+
+| Crazyflie, worst one-step (0.05 s) error | x [m] | v [m/s] | q | w [rad/s] | rotor speeds [rad/s] |
+|---|---|---|---|---|---|
+| rotorpy `Multirotor.step` (RK45, one coarse step) | 4.3e-6 | 2.6e-4 | 7.9e-5 | 7.0e-3 | 10.0 |
+| Isaac, physics_dt 1 ms | 1.9e-4 | 6.6e-4 | 2.5e-4 | 1.5e-2 | 1.2e-7 |
+
+- The Isaac error is first-order in physics_dt (2.5 ms: x 4.6e-4, 1 ms: 1.9e-4, 0.5 ms: 9.3e-5), so it is
+  integration error and not a modelling error. 1 ms is used.
+- Closed loop (SE3Control, 10 s on a circle): rotorpy and Isaac positions differ by at most **7.4e-5 m**
+  (Crazyflie and Hummingbird). The tracking error is the same to 4 digits (4.005e-2 m vs 4.005e-2 m for the Crazyflie).
+- Without the explicit gyroscopic term, the body-rate error grows to 0.70 rad/s, so the term is needed and PhysX's own term is off.
+
+## Bugs found and fixed
+- **GUI mode: drones fell after ~0.3 s (2026-11-29, reported by the user).** `world.step(render=True)` calls
+  `app.update()`, and in Isaac 4.5 that advances physics by another `rendering_dt/physics_dt` (= 50) steps without the rotor
+  forces. This only happened with `--gui` (headless runs use `render=False`). Fix: physics always runs with `render=False`, and the
+  frame is drawn with `world.render()` (which turns physics off during the update). `fleet.step()` now raises an error if physics
+  time advances by anything other than exactly `t_step`. Checked: a GUI run with t_final 8 kept z in [0.993, 1.002] m
+  (before the fix it fell to -312 m), and it matched the headless run to within 1.7 cm (motor noise).
+
+## Documented deviations
+1. **Look-ahead positions (CAV and `min_distances`).** *(agreed with the user 2026-11-29)* The original calls
+   `mav[j].step(states[j][-1], controls[j][-1], time_step)` only to read another drone's next position. Isaac physics
+   keeps state and cannot make side-calls like this. For j < i, `states[j]` has already been updated in the same tick, so in the
+   original this look-ahead is two steps ahead. The Isaac script uses every drone's real Isaac position after the current tick.
+   It affects `x_min` under CAV (`cav=False` in the circles scenario) and the logged `min_distances`.
+2. **Integration.** PhysX integrates the rigid body (semi-implicit, 1 ms) instead of scipy RK45 over 0.05 s.
+   The wrench is re-evaluated every 1 ms. The errors are quantified above.
+3. **Gyroscopic term.** It is applied explicitly as `-w x (I w)` (PhysX's own term is disabled), so the equation is the same as rotorpy's.
+4. **Motor lag.** It is solved exactly per 1 ms sub-step, which is more precise than rotorpy's coarse RK45 step (see the table).
+5. **Random numbers.** The motor noise has the same distribution, but the random stream is consumed differently
+   (in the original, the look-ahead `step` calls also draw noise). Runs are therefore not bit-identical, even with `--seed`.
+   Compare them with statistics or with noise off, not number by number.
+6. **Wind (currently disabled in the scripts).** In the original, the commented-out wind line inside the per-agent loop sets
+   `states[i][-1]["wind"]` just before that drone's `step`. In the Isaac script the fleet steps before that loop, so if
+   that line is re-enabled, wind would take effect one tick (0.05 s) later. Fix this before using wind.
+7. **Vehicle option.** `--vehicle hummingbird` swaps `crazyflie_params.quad_params` for the Hummingbird parameters
+   in memory, for rotorpy and Isaac runs alike. The default is the Crazyflie, as in the original. The hard-coded initial
+   `rotor_speeds` 1788.53 (Crazyflie hover) in the script is left unchanged. For the Hummingbird it settles within about 25 ms (motor lag).
+8. **Visuals.** Small drones are drawn larger (visual only, no collision, no effect on the physics).
+
+## Results
+### Circles scenario (`scenarios/circles.py`: 3 drones, delays [4.5, 6, 0], t_final 25, plain consensus), 2026-11-29
+`tools/compare_runs.py`, with motor noise on (as in the original). Both runs stop at tick 441 (gamma reaches t_final = 25).
+
+| | Crazyflie rotorpy | Crazyflie Isaac | Hummingbird rotorpy | Hummingbird Isaac |
+|---|---|---|---|---|
+| consensus time | 3.35 s | 3.35 s | 3.35 s | 3.35 s |
+| gamma / gamma_dot / u, max diff vs rotorpy | - | 0 | - | 0 |
+| position, max / mean diff vs rotorpy | - | 2.03 cm / 0.73 cm | - | 1.19 cm / 0.47 cm |
+| min inter-drone distance | 1.158 m | 1.152 m | 1.161 m | 1.159 m |
+| wall time | 22 s | 33 s (incl. ~15 s Isaac start-up) | | |
+
+**Why gamma is identical:** in `mpc.py`, the drone's real state enters the MPC only through `path_following` and the CAV
+`x_min`, and both are off in this scenario (and were off in the original). So the coordination does not react to the
+simulator here, and gamma is the same by construction. The simulator shows up only in the flown positions. A scenario
+with `path_following=True` or `cav=True` is needed to test the feedback from the vehicle to the MPC.
+For scale: the rotorpy Crazyflie and Hummingbird runs differ from each other by up to 4.9 cm.
