@@ -29,6 +29,12 @@ for title, r, i, fw in ROWS:
     cols = [(n, d) for n, d in (("rotorpy", r), ("Isaac Sim, quadrotor", i), ("Isaac Sim, fixed-wing", fw)) if d]
     h.append(f"<h2>{html.escape(title)}</h2><table><tr><th></th>")
     h += [f"<th>{n}<br><small>{d}</small></th>" for n, d in cols] + ["</tr>"]
+    h.append("<tr><td><b>video</b><br><small>2x real time</small></td>")
+    for _, d in cols:
+        p = f"{d}/animation.mp4"
+        h.append(f'<td><video controls preload="metadata" width="360" src="{p}"></video></td>'
+                 if os.path.exists(os.path.join(P, p)) else "<td>(no video: python3 tools/make_videos.py)</td>")
+    h.append("</tr>")
     for im in IMAGES + (FW_IMAGES if fw else []):
         h.append(f"<tr><td><b>{im.split('.')[0]}</b></td>")
         for _, d in cols:
