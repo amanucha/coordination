@@ -35,6 +35,8 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 | 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`), `rotorpy_without_mpc_isaac.py`, other scenarios (tunnel/sequential, mixed, lissajous) | todo |
 | 6 | City scenery: `--env city` (procedural) and `--env osm_bryant_park` (real OpenStreetMap city) | done (air corridor: todo) |
 | 7 | Isaac-native VARIANT: Pegasus Iris + Pegasus NonlinearController (`coordination_with_mpc_pegasus.py`) | done (see below) |
+| 8 | FIXED-WING VARIANT: Aerosonde UAVs in Isaac Sim PhysX (`coordination_with_mpc_fixedwing.py`), user request 2026-12-04 | circles done; lissajous running; tunnel/mixed impossible for a fixed-wing (see below) |
+| 9 | Scenario presets `tunnel_sequential`, `tunnel_competing`, `mixed`, `lissajous` + batch `tools/overnight_compare.sh` (rotorpy vs Isaac, seeds 0-2) | presets done; batch running |
 
 ## How the Isaac vehicle works
 Each tick (`time_step` = 0.05 s), exactly like rotorpy:
@@ -194,3 +196,66 @@ Run: `~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc
 - Checks: circles in `osm_bryant_park`. Pegasus is **bit-identical** to its run without the city. The faithful port has identical gamma, and its positions
   differ by 2 cm (motor noise). The GUI was checked. Pictures: `docs/images/osm_bryant_park_*.png`.
 - Map data (c) OpenStreetMap contributors, available under the Open Database License (ODbL 1.0).
+
+## Fixed-wing variant (added 2026-12-04, user request: "use uav fixed wing models and isaac sim physics")
+`coordination_with_mpc_fixedwing.py` (copy of `coordination_with_mpc.py`; every changed line marked `# ISAAC:`).
+**The MPC, `config.py`, the trajectories and the coordination loop are unchanged.** Only the vehicle and its low-level
+controller differ. **The results are NOT directly comparable with rotorpy**: this is a different kind of vehicle, not a port.
+
+```bash
+cd rotorpy/examples
+~/isaacsim-env/bin/python -u run_scenario.py circles coordination_with_mpc_fixedwing.py [--gui] [--fw_scale K --fw_time TAU]
+python3 ../../tools/fixedwing_report.py plots/<run>      # fixedwing_tracks.png, fixedwing_errors.png + summary
+```
+
+What it is
+- **Aircraft:** Aerosonde UAV (11 kg, 2.9 m span), model of Beard & McLain, *Small Unmanned Aircraft* (2012), with the parameters of
+  `randybeard/mavsim_public` `aerosonde_parameters.py` (fetched 2026-12-04): nonlinear lift with stall blending, drag polar,
+  stability and control derivatives, motor/propeller model (`rotorpy/rotorpy/vehicles/fixedwing_aerosonde.py`).
+- **Physics:** a PhysX rigid body per aircraft (full inertia incl. Jxz, as principal moments + axes). The aerodynamic and propeller
+  wrench is evaluated at every 1 ms PhysX step from the PhysX state. Gravity comes from PhysX, and `w x Jw` is added explicitly
+  (as for the quadrotor). `rotorpy/rotorpy/vehicles/isaac_fixedwing.py`.
+- **Autopilot (100 Hz):** successive loop closure from the same book (course->roll->aileron, altitude->pitch->elevator,
+  airspeed->throttle, sideslip->rudder). Gains come from the book's formulas at 25 m/s, with two changes found by testing:
+  roll-rate gain clamped at 0 (the formula gives a negative gain for this airframe and overshoots the bank limit), and
+  integrators only active near the target (no wind-up). Guidance: the commanded velocity is the reference velocity plus
+  0.15/s times the position error; the speed is limited to 18-30 m/s.
+- **`FixedWingReference`** stands in for SE3Control: it passes on the path point at gamma and the reference velocity
+  `x_dot(gamma) * gamma_dot`. gamma_dot is estimated from consecutive gammas, which lags the MPC by one tick; at the start
+  it is 1 exactly, as in `x0_gamma`.
+
+Deviations needed for a fixed-wing (all unavoidable, none touches the MPC or the coordination)
+1. **Similarity scaling.** The missions are drone-sized (paths of a few metres at 0.4-2 m/s). A fixed-wing needs 18-30 m/s and
+   turns of tens of metres. The aircraft fly a copy that is `scale` times larger and `time_scale` times slower. The fleet takes
+   and returns everything in mission units, so the MPC (whose phi() costs use distances between the ORIGINAL paths, du11 = 60 m)
+   sees exactly what it sees in rotorpy. The scale is chosen by `tools/fixedwing_scaling.py`: the fastest path flies at 27 m/s,
+   and a loiter loop is at most 20 % of the smallest path size.
+2. **Start state.** A fixed-wing cannot start from the hover state the script builds (`q` = identity, rotor speeds). It starts
+   in trimmed level flight at the scaled start point, heading along its path.
+3. **State fields.** `rotor_speeds` holds the propeller speed repeated 4 times, to keep the dict shape the script merges. `wind` is 0.
+4. **Speed envelope.** When a reference asks for less than 18 m/s, the aircraft loops around it (loiter). When it asks for more
+   than 30 m/s, the aircraft falls behind. Both are reported, not hidden.
+
+What a fixed-wing cannot fly
+- **tunnel_sequential / tunnel_competing / mixed:** the paths start on the ground (z = 0) and stop (speed 0), i.e. take-off and
+  hover. The script refuses them unless `--fw_scale/--fw_time` are given.
+- **circles:** all three circles have the same angular rate, so the outer one needs 2.6x the speed of the inner one (1.10 vs
+  0.42 m/s). The Aerosonde has 1.67x (18-30 m/s). So the inner aircraft always loiters.
+
+Checks
+- `tools/validate_fixedwing.py` (no Isaac): trim at 18/25 m/s with residual < 1e-13 (35 m/s cannot be trimmed: throttle
+  saturates, hence Va_max = 30). 2 s open loop at trim: altitude change 1.3 cm. Autopilot steps (course +90 deg, altitude
+  +20 m, airspeed 25->30 m/s) settle in about 10 s, with 1.4 m altitude overshoot and a peak bank of 40 deg (limit 35).
+- **The coordination is identical:** the circles fixed-wing run vs the earlier quadrotor circles run (`plots/2026-11-29_16-32-29`):
+  gamma, gamma_dot and u max |diff| = **0** over all 441 ticks, consensus 3.35 s in both. (With `path_following=False` the MPC does
+  not use the vehicle state, so this must hold, and it does.)
+
+### Circles result (seed 0, scale 190.7, time 7.78: circles of 286-744 m, a 172 s flight), run `plots/2026-12-04_11-07-42`
+| aircraft | reference speed | tracking error, mission m (max / mean of 2nd half) | what happens |
+|---|---|---|---|
+| 0 (inner) | 3.7-10.6 m/s, always < 18 | 0.573 / 0.364 | loiter loops around the reference the whole time |
+| 1 (middle) | 0-19.7 m/s | 0.531 / 0.100 | two loops at the start while the MPC holds it back (gamma_dot ~ 0), then on the circle |
+| 2 (outer) | 24.5-53.9 m/s | 2.364 / 0.054 | cuts inside while the catch-up asks > 30 m/s, then on the circle |
+
+Minimum distance between aircraft: 0.691 mission m (132 m), vs 1.085 m for the quadrotors.
+
