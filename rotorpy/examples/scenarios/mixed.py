@@ -1,6 +1,9 @@
-"""Mixed trajectories, plain consensus: the runs the original work saved under plots/K=1_tests/
-(e.g. 2026-03-18_17-48-16_finish_k=1, rotorpy_coordination). Values copied from that config.json:
-4 agents, t_final 70, the long delays list (only the first 4 are used), world_limits +-60, sequential_parameter 4."""
+"""Mixed trajectories, plain consensus, 4 agents, main script (coordination_with_mpc.py).
+CORRECTION 2026-12-04: the original work has NO run like this. Its saved mixed runs (plots/K=1_tests) were made by
+the AUTOMATED batch (run_simulations.py: 5 agents, K = 1/5/10/25); their config.json records only the config.py
+globals, which is where these values come from. To reproduce those runs use scenarios/batch_2026_03_18.py with
+run_simulations(_isaac).py. Note: in this scenario the drones fall far below the paths from ~34-41 s on, in rotorpy
+AND in Isaac, and in the original saved runs too (see PORTING.md)."""
 VALUES = dict(
     traj_type="mixed",
     num_agents=4,

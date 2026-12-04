@@ -55,6 +55,12 @@ class IsaacMultirotorFleet(object):
         self.inertia = self.model.inertia
         self.motor_alpha = np.exp(-physics_dt / self.model.tau_m)   # exact solution of rotorpy's motor ODE
 
+        old = World.instance()
+        if old is not None:
+            # a second run in the same process (run_simulations_isaac.py): start from a fresh, empty stage
+            old.stop()
+            old.clear_instance()
+            omni.usd.get_context().new_stage()
         self.world = World(physics_dt=physics_dt, rendering_dt=t_step, stage_units_in_meters=1.0)
         self.world.get_physics_context().set_gravity(-self.model.g)
         stage = omni.usd.get_context().get_stage()

@@ -32,11 +32,11 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 | 2 | `isaac_multirotor.py` (PhysX vehicle) + `tools/validate_vehicle.py` against rotorpy | done (numbers below) |
 | 3 | `coordination_with_mpc_isaac.py` (copy of `coordination_with_mpc.py`, only `# ISAAC:` lines differ), `run_scenario.py`, `scenarios/circles.py` | done |
 | 4 | Circles scenario: rotorpy vs Isaac run and comparison (Crazyflie + Hummingbird) | done (see Results) |
-| 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`), `rotorpy_without_mpc_isaac.py`, other scenarios (tunnel/sequential, mixed, lissajous) | todo |
+| 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`, preset `batch_2026_03_18`), `rotorpy_without_mpc_isaac.py` | automated + batch ported, rerun test passes, comparison running; `rotorpy_without_mpc_isaac.py` todo |
 | 6 | City scenery: `--env city` (procedural) and `--env osm_bryant_park` (real OpenStreetMap city) | done (air corridor: todo) |
 | 7 | Isaac-native VARIANT: Pegasus Iris + Pegasus NonlinearController (`coordination_with_mpc_pegasus.py`) | done (see below) |
 | 8 | FIXED-WING VARIANT: Aerosonde UAVs in Isaac Sim PhysX (`coordination_with_mpc_fixedwing.py`), user request 2026-12-04 | circles done; lissajous running; tunnel/mixed impossible for a fixed-wing (see below) |
-| 9 | Scenario presets `tunnel_sequential`, `tunnel_competing`, `mixed`, `lissajous` + batch `tools/overnight_compare.sh` (rotorpy vs Isaac, seeds 0-2) | presets done; batch running |
+| 9 | Scenario presets `tunnel_sequential`, `tunnel_competing`, `mixed`, `lissajous` + `tools/overnight_compare.sh` (rotorpy vs Isaac, seeds 0-2) + `tools/summarize_batch.py` | done (see Results) |
 
 ## How the Isaac vehicle works
 Each tick (`time_step` = 0.05 s), exactly like rotorpy:
@@ -112,6 +112,14 @@ In addition, all 103 files of the original repo (7ed13a9) were compared byte for
 ## Found in the original (not changed, same in both simulators)
 - With `with_delay=True`, `mpc.solve(...)` in coordination_with_mpc.py is called with 9 arguments, but it takes 10 (`gamma_dot_all` is missing),
   so that path crashes. The Isaac copy keeps it as is, by the no-change rule.
+- **Mixed scenario: the drones fall.** From about 34-41 s on, the drones drop far below their paths (to z = -100...-240 m,
+  while the paths stay within z = -0.1...0.3 m). This happens in rotorpy and in Isaac, and in the original's own saved runs
+  (`plots/K=1_tests/2026-03-18_17-*`, 5 drones: first below -1 m at 33.4-34.3 s). It is a property of the scenario/code,
+  not of the simulator. It was not investigated further, because fixing it would mean changing the original.
+- **Tunnel trajectories reset the random seed.** `generate_tunnel_trajectories.py` calls `np.random.seed(42)`, which overrides
+  `--seed`. Tunnel runs are therefore fully deterministic, and seeds 0/1/2 give bit-identical runs (checked: max |diff| 0).
+- **`config.json` of the automated script is misleading.** `coordination_with_mpc_automated.py` writes the `config.py` globals to
+  `config.json`, not the per-run parameters (K, num_agents, traj_type). The real values are in `simulation_results.json`.
 
 ## Results
 ### Circles scenario (`scenarios/circles.py`: 3 drones, delays [4.5, 6, 0], t_final 25, plain consensus), 2026-11-29
@@ -130,6 +138,34 @@ In addition, all 103 files of the original repo (7ed13a9) were compared byte for
 simulator here, and gamma is the same by construction. The simulator shows up only in the flown positions. A scenario
 with `path_following=True` or `cav=True` is needed to test the feedback from the vehicle to the MPC.
 For scale: the rotorpy Crazyflie and Hummingbird runs differ from each other by up to 4.9 cm.
+
+### Tunnel, mixed, lissajous: rotorpy vs Isaac, Crazyflie, seeds 0-2 (`tools/overnight_compare.sh`, 2026-12-04)
+Full scenario length. Every run finished. Every output folder was checked to belong to its run (scenario values and creation time).
+`python3 tools/summarize_batch.py` prints this table:
+
+| scenario | seed | ticks rotorpy / Isaac | consensus [s] rotorpy / Isaac | gamma max diff | gamma_dot max diff | position diff [m] max / mean | min dist [m] rotorpy / Isaac |
+|---|---|---|---|---|---|---|---|
+| tunnel_sequential | 0 | 1702 / 1702 | 28.05 / 28.05 | 0.0e+00 | 0.0e+00 | 0.025 / 0.0078 | 0.009 / 0.008 |
+| tunnel_sequential | 1 | 1702 / 1702 | 28.05 / 28.05 | 0.0e+00 | 0.0e+00 | 0.025 / 0.0078 | 0.009 / 0.008 |
+| tunnel_sequential | 2 | 1702 / 1702 | 28.05 / 28.05 | 0.0e+00 | 0.0e+00 | 0.025 / 0.0078 | 0.009 / 0.008 |
+| tunnel_competing | 0 | 1424 / 1424 | 31.85 / 31.85 | 0.0e+00 | 0.0e+00 | 0.025 / 0.0077 | 0.177 / 0.196 |
+| tunnel_competing | 1 | 1424 / 1424 | 31.85 / 31.85 | 0.0e+00 | 0.0e+00 | 0.025 / 0.0077 | 0.177 / 0.196 |
+| tunnel_competing | 2 | 1424 / 1424 | 31.85 / 31.85 | 0.0e+00 | 0.0e+00 | 0.025 / 0.0077 | 0.177 / 0.196 |
+| mixed | 0 | 1342 / 1342 | 3.25 / 3.25 | 0.0e+00 | 0.0e+00 | 114.120 / 22.7103 | 0.744 / 1.185 |
+| mixed | 1 | 1342 / 1342 | 3.25 / 3.25 | 0.0e+00 | 0.0e+00 | 106.804 / 15.7034 | 1.264 / 1.059 |
+| mixed | 2 | 1342 / 1342 | 3.25 / 3.25 | 0.0e+00 | 0.0e+00 | 207.650 / 20.8964 | 1.194 / 1.279 |
+| lissajous | 0 | 1691 / 1691 | 15.70 / 15.70 | 0.0e+00 | 0.0e+00 | 0.023 / 0.0074 | 0.001 / 0.002 |
+| lissajous | 1 | 1691 / 1691 | 15.70 / 15.70 | 0.0e+00 | 0.0e+00 | 0.022 / 0.0076 | 0.002 / 0.002 |
+| lissajous | 2 | 1691 / 1691 | 15.70 / 15.70 | 0.0e+00 | 0.0e+00 | 0.031 / 0.0074 | 0.005 / 0.003 |
+
+- **Coordination identical in every pair:** gamma and gamma_dot max |diff| = 0, and the same consensus time and tick count.
+  (With `path_following=False` and `cav=False`, the MPC does not use the vehicle state.)
+- **Tunnel and lissajous:** positions agree to within 2.2-3.1 cm (mean 0.7-0.8 cm), the same level as circles (motor noise
+  stream + integration). Seeds do not matter for tunnel (see "Found in the original": the seed is reset to 42).
+- **Mixed:** the position differences of 100-200 m are NOT a simulator disagreement. The drones fall in both simulators
+  (and in the original's own runs) from ~33.5 s on, and after that the two falls differ. Before that they agree like the others:
+  up to t = 33 s the max position difference is 1.6-2.3 cm (all seeds), and it first exceeds 5 cm at t = 33.30-33.50 s, as the fall starts.
+- Wall time per run: rotorpy 90-485 s, Isaac 90-628 s (tunnel_competing is the slowest: MPC ~0.15 s per solve).
 
 ## Isaac-native variant: Pegasus Simulator (added 2026-11-29, chosen by the user)
 **Not the faithful port.** Here the vehicle model AND the low-level controller are Pegasus's, so the flown trajectories

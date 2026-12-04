@@ -29,8 +29,7 @@ run_one() {  # scenario seed sim
   t0=$(date +%s)
   echo "[$(date +%T)] start $sc seed=$seed $sim" | tee -a "$OUT/driver.log"
   (cd "$EX" && timeout -s KILL "$TIMEOUT" "$py" -u run_scenario.py "$sc" "$script" --seed "$seed") > "$log" 2>&1
-  rc=$?
-  [ "$sim" = isaac ] && pkill -9 -f "isaacsim-env/bin/pytho[n]" 2>/dev/null
+  rc=$?   # timeout -s KILL ends a hung run; do NOT pkill all Isaac processes here (that killed an unrelated run, 2026-12-04)
   after=$(newest_plot)
   [ "$after" = "$before" ] && after="NONE"
   [ -f "$after/plot_data.npz" ] || { [ "$after" != NONE ] && after="INCOMPLETE:$after"; }
