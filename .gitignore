@@ -132,3 +132,6 @@ dmypy.json
 
 sandbox.py
 waypoint_traj.py
+
+# Isaac GUI recordings: frames and raw videos (published copies are in results/isaac_gui/)
+videos/

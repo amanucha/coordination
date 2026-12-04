@@ -4,6 +4,16 @@ Seed 0, Crazyflie quadrotors; fixed-wing = Aerosonde UAV. **In every pair, gamma
 
 The animations are previews (click for the full MP4): top view of the vehicles on their paths (dashed) and gamma with a time cursor, 2x real time. Fixed-wing positions are shown in mission units (the aircraft fly a copy scaled up in size and time, see PORTING.md). Download the folder and open `index.html` for the full-size page with playable videos.
 
+## Isaac Sim viewport recordings (quadrotors)
+
+Rendered by Isaac Sim (RTX) from the GUI viewport, real time (20 fps = one frame per MPC tick), seed 0. The camera follows the drones; the dots are each drone's last 15 s. Recording is visual only: the recorded runs are bit-identical to the unrecorded ones (gamma and positions, difference 0). Click a preview for the full MP4. Made with `tools/record_isaac_video.sh <scenario>`.
+
+| Circles | Tunnel, sequential cost | Tunnel, competing cost |
+|---|---|---|
+| [![circles](isaac_gui/isaac_circles.gif)](isaac_gui/isaac_circles.mp4) | [![tunnel_sequential](isaac_gui/isaac_tunnel_sequential.gif)](isaac_gui/isaac_tunnel_sequential.mp4) | [![tunnel_competing](isaac_gui/isaac_tunnel_competing.gif)](isaac_gui/isaac_tunnel_competing.mp4) |
+
+<sub>Previews play at 4x speed.</sub>
+
 ## Circles (3 drones)
 
 | | rotorpy<br><sub>2026-12-04_15-01-25</sub> | Isaac Sim, quadrotor<br><sub>2026-12-04_15-01-53</sub> | Isaac Sim, fixed-wing<br><sub>2026-12-04_13-07-00</sub> |

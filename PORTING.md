@@ -355,3 +355,11 @@ Altitude 972-974 m (reference 973.2 m) for all aircraft.
 - **Minimum distance 0.004 mission m (about 2 m):** all four paths cross at the centre at the same altitude, so the aircraft nearly
   collide there. The quadrotors do the same (0.001-0.005 m in rotorpy and Isaac): the scenario has collision avoidance off (`cav=False`).
 
+
+## Isaac Sim viewport videos
+
+`tools/record_isaac_video.sh <scenario>` runs a scenario in the Isaac Sim GUI and saves the viewport (RTX render, one frame
+per MPC tick, 20 fps = real time) to `videos/isaac_<scenario>.mp4`. Recording is switched on by the environment variable
+`ISAAC_RECORD_DIR` in `IsaacMultirotorFleet` and is visual only (follow camera, dark grid ground, trail spheres): the recorded
+circles, tunnel_sequential and tunnel_competing runs (seed 0, 2026-12-04) are bit-identical to the unrecorded Isaac runs
+(gamma and positions, max difference 0). Published copies: `results/isaac_gui/`.

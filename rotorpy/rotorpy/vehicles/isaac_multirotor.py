@@ -135,6 +135,7 @@ class IsaacMultirotorFleet(object):
         self.rotor_speeds = np.zeros((self.n, self.model.num_rotors))
         self._set_states(initial_states)
         self._last_out = None
+        self._setup_recorder()
         if gui:
             from isaacsim.core.utils.viewports import set_camera_view
             p0 = np.array([np.asarray(s['x'], dtype=float).ravel() for s in initial_states])
@@ -151,6 +152,128 @@ class IsaacMultirotorFleet(object):
         app = omni.kit.app.get_app()
         while app.is_running():
             self.world.render()
+
+    # ------------------------------------------------------------------ video recording (optional, visual only)
+    def _setup_recorder(self):
+        """If the environment variable ISAAC_RECORD_DIR is set, save the rendered viewport image after every tick
+        (PNG frames, 1 frame per t_step) with a camera that follows the drones. Visual only: no effect on the physics.
+        In GUI mode this is the GUI viewport itself; headless, an offscreen render product of the same camera."""
+        import os
+        self._rec_dir = os.environ.get("ISAAC_RECORD_DIR")
+        if not self._rec_dir:
+            return
+        import omni.replicator.core as rep
+        os.makedirs(self._rec_dir, exist_ok=True)
+        self._rec_frame = 0
+        self._cam_c = None
+        self._cam_r = None
+        res = (1280, 720)
+        if self.gui:
+            from omni.kit.viewport.utility import get_active_viewport
+            vp = get_active_viewport()
+            vp.resolution = res
+            rp = vp.render_product_path
+            self._cam_path = vp.camera_path.pathString
+        else:
+            self._cam_path = "/OmniverseKit_Persp"
+            rp = rep.create.render_product(self._cam_path, res)
+        self._rgb = rep.AnnotatorRegistry.get_annotator("rgb")
+        self._rgb.attach([rp])
+        self._setup_video_look()
+        self._move_camera(snap=True)
+        for _ in range(3):
+            self.world.render()
+
+    def _setup_video_look(self):
+        """Recording only (visual, no physics): softer light, a dark ground with a 1 m grid, and a trail per drone."""
+        import omni.usd
+        from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade, Vt
+        stage = omni.usd.get_context().get_stage()
+        UsdLux.DistantLight(stage.GetPrimAtPath("/World/sun")).GetIntensityAttr().Set(700.0)
+        UsdLux.DomeLight(stage.GetPrimAtPath("/World/sky")).GetIntensityAttr().Set(180.0)
+
+        def material(path, rgb, emissive=False):
+            mat = UsdShade.Material.Define(stage, path)
+            sh = UsdShade.Shader.Define(stage, path + "/shader")
+            sh.CreateIdAttr("UsdPreviewSurface")
+            sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*rgb))
+            if emissive:
+                sh.CreateInput("emissiveColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*rgb))
+            mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+            return mat
+        ground = UsdGeom.Cube.Define(stage, "/World/video/ground")
+        ground.CreateSizeAttr(1.0)
+        ground.AddTranslateOp().Set(Gf.Vec3d(25.0, 0.0, -0.497))      # just above the floor's top (-0.5)
+        ground.AddScaleOp().Set(Gf.Vec3f(200.0, 200.0, 0.002))
+        UsdShade.MaterialBindingAPI.Apply(ground.GetPrim()).Bind(material("/World/video/ground_mat", (0.16, 0.17, 0.19)))
+        pts, counts = [], []
+        for x in range(-75, 126):
+            pts += [Gf.Vec3f(x, -100, -0.493), Gf.Vec3f(x, 100, -0.493)]
+            counts.append(2)
+        for y in range(-100, 101):
+            pts += [Gf.Vec3f(-75, y, -0.493), Gf.Vec3f(125, y, -0.493)]
+            counts.append(2)
+        grid = UsdGeom.BasisCurves.Define(stage, "/World/video/grid")
+        grid.CreateTypeAttr("linear")
+        grid.CreatePointsAttr(Vt.Vec3fArray(pts))
+        grid.CreateCurveVertexCountsAttr(Vt.IntArray(counts))
+        grid.CreateWidthsAttr(Vt.FloatArray([0.02] * len(pts)))
+        grid.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(-75, -100, -0.5), Gf.Vec3f(125, 100, -0.48)]))
+        UsdShade.MaterialBindingAPI.Apply(grid.GetPrim()).Bind(material("/World/video/grid_mat", (0.35, 0.37, 0.40)))
+        colors = [(0.12, 0.47, 0.71), (1.0, 0.5, 0.05), (0.17, 0.63, 0.17), (0.84, 0.15, 0.16),
+                  (0.58, 0.40, 0.74), (0.55, 0.34, 0.29), (0.89, 0.47, 0.76), (0.5, 0.5, 0.5),
+                  (0.74, 0.74, 0.13), (0.09, 0.75, 0.81)]                    # same as the drones (tab10)
+        # Trails as "breadcrumbs": small glowing spheres that are MOVED (xform), one dropped every 5 ticks, 60 per drone
+        # (15 s). Curves whose points change during the run are not picked up by Isaac 4.5's renderer (tested 2026-12-04).
+        self._crumb_ops, self._crumb_k, self._crumb_tick = [], [0] * self.n, 0
+        far = Gf.Vec3d(0, 0, -100)                                   # unused crumbs wait below the ground
+        for i in range(self.n):
+            mat = material(f"/World/video/trail_mat_{i}", colors[i % 10], True)
+            ops = []
+            for k in range(60):
+                sp = UsdGeom.Sphere.Define(stage, f"/World/video/trail_{i}/c{k}")
+                sp.CreateRadiusAttr(0.035)
+                op = sp.AddTranslateOp()
+                op.Set(far)
+                UsdShade.MaterialBindingAPI.Apply(sp.GetPrim()).Bind(mat)
+                ops.append(op)
+            self._crumb_ops.append(ops)
+
+    def _update_trails(self, pos):
+        from pxr import Gf
+        self._crumb_tick += 1
+        if self._crumb_tick % 5:
+            return
+        for i in range(self.n):
+            k = self._crumb_k[i] % 60
+            self._crumb_ops[i][k].Set(Gf.Vec3d(*[float(v) for v in pos[i]]))
+            self._crumb_k[i] += 1
+
+    def _move_camera(self, snap=False):
+        from isaacsim.core.utils.viewports import set_camera_view
+        pos, _, _, _, _ = self._read()
+        c = pos.mean(axis=0)
+        r = max(1.5, float(np.max(np.linalg.norm(pos - c, axis=1))))
+        if snap or self._cam_c is None:
+            self._cam_c, self._cam_r = c, r
+        else:                                   # smooth follow (no jitter)
+            self._cam_c = self._cam_c + 0.05 * (c - self._cam_c)
+            self._cam_r = self._cam_r + (0.1 if r > self._cam_r else 0.02) * (r - self._cam_r)   # zoom out fast, in slowly
+        d = 1.45 * self._cam_r + 1.5
+        eye = self._cam_c + np.array([-0.45 * d, -0.85 * d, 0.85 * d])
+        set_camera_view(eye=eye, target=self._cam_c, camera_prim_path=self._cam_path)
+
+    def _record_frame(self):
+        from PIL import Image
+        self._update_trails(self._read()[0])
+        self._move_camera()
+        if not self.gui:
+            self.world.render()
+        data = self._rgb.get_data()
+        if data is None or getattr(data, "size", 0) == 0:
+            return
+        Image.fromarray(np.asarray(data)[:, :, :3]).save(f"{self._rec_dir}/frame_{self._rec_frame:05d}.png")
+        self._rec_frame += 1
 
     # ------------------------------------------------------------------ helpers
     def _set_states(self, states):
@@ -216,6 +339,8 @@ class IsaacMultirotorFleet(object):
             self.rotor_speeds = cmd + (self.rotor_speeds - cmd) * self.motor_alpha
         if self.gui:
             self.world.render()     # draws the frame; SimulationContext.render() turns physics off while it updates the app
+        if self._rec_dir:
+            self._record_frame()    # visual only; world.render() does not advance physics (checked below)
         advanced = self.world.current_time - t_start
         if abs(advanced - t_step) > 1e-6:
             raise RuntimeError(f"physics advanced {advanced:.6f} s in one step instead of {t_step} s")

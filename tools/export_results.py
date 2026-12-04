@@ -31,6 +31,27 @@ md = ["# Results: rotorpy vs Isaac Sim (quadrotor), and the fixed-wing variant",
       "time cursor, 2x real time. Fixed-wing positions are shown in mission units (the aircraft fly a copy scaled up in size and "
       "time, see PORTING.md). Download the folder and open `index.html` for the full-size page with playable videos.",
       ""]
+GUI = [("circles", "Circles"), ("tunnel_sequential", "Tunnel, sequential cost"), ("tunnel_competing", "Tunnel, competing cost")]
+VID = os.path.join(HERE, "..", "videos")
+gui = [(s, t) for s, t in GUI if os.path.exists(os.path.join(VID, f"isaac_{s}.mp4"))]
+if gui:
+    os.makedirs(os.path.join(OUT, "isaac_gui"), exist_ok=True)
+    md += ["## Isaac Sim viewport recordings (quadrotors)", "",
+           "Rendered by Isaac Sim (RTX) from the GUI viewport, real time (20 fps = one frame per MPC tick), seed 0. The camera "
+           "follows the drones; the dots are each drone's last 15 s. Recording is visual only: the recorded runs are "
+           "bit-identical to the unrecorded ones (gamma and positions, difference 0). Click a preview for the full MP4. "
+           "Made with `tools/record_isaac_video.sh <scenario>`.", "",
+           "| " + " | ".join(t for _, t in gui) + " |", "|" + "---|" * len(gui)]
+    cells = []
+    for sc, _ in gui:
+        mp4 = os.path.join(OUT, "isaac_gui", f"isaac_{sc}.mp4")
+        shutil.copy2(os.path.join(VID, f"isaac_{sc}.mp4"), mp4)
+        gif = os.path.join(OUT, "isaac_gui", f"isaac_{sc}.gif")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", mp4, "-vf",
+                        "setpts=PTS/4,fps=5,scale=400:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse",
+                        gif], check=True)           # preview at 4x speed
+        cells.append(f"[![{sc}](isaac_gui/isaac_{sc}.gif)](isaac_gui/isaac_{sc}.mp4)")
+    md += ["| " + " | ".join(cells) + " |", "", "<sub>Previews play at 4x speed.</sub>", ""]
 for title, r, i, fw in ROWS:
     cols = [(n, d) for n, d in (("rotorpy", r), ("Isaac Sim, quadrotor", i), ("Isaac Sim, fixed-wing", fw)) if d]
     for _, d in cols:
