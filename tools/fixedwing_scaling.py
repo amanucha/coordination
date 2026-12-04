@@ -4,9 +4,9 @@
 
 Rules (all speeds at gamma_dot = 1, i.e. the nominal mission timing):
   * speed factor s = k / tau is set so the FASTEST point of all paths is flown at V_fast = 27 m/s (Aerosonde
-    Va_max is 30 m/s). Slower paths then ask for less than Va_min = 18 m/s, and those aircraft must loiter
-    (loop around their reference); that is a real limit of a fixed-wing, not hidden.
-  * k is set so a loiter loop (turn radius at Va_min with 30 deg bank, ~57 m) is at most 20 % of the smallest
+    Va_max is 30 m/s). Slower paths then ask for less than Va_min = 21 m/s, and those aircraft must loiter
+    (loop around their reference, at Va_min = 21 m/s); that is a real limit of a fixed-wing, not hidden.
+  * k is set so a loiter loop (turn radius at Va_min with 30 deg bank, ~78 m) is at most 20 % of the smallest
     path size (circle radius, or Lissajous half-width), and so the fastest path's lateral acceleration is at
     most g*tan(30 deg).
   * tau = k / s, rounded so that one mission tick (0.05 s) is a whole number of 1 ms physics steps.
@@ -23,7 +23,7 @@ EX = os.path.join(HERE, "..", "rotorpy", "examples")
 sys.path.insert(0, os.path.join(HERE, "..", "rotorpy"))
 sys.path.insert(0, EX)
 
-V_FAST, VA_MIN, A_LAT = 27.0, 18.0, 9.81 * np.tan(np.radians(30.0))
+V_FAST, VA_MIN, A_LAT = 27.0, 21.0, 9.81 * np.tan(np.radians(30.0))
 R_LOITER = VA_MIN ** 2 / A_LAT
 SIZE = {"circular": lambda cfg: cfg.radius * 1.5, "lissajous": lambda cfg: cfg.width}
 

@@ -84,3 +84,23 @@ if __name__ == "__main__":
         print(f"t {r[0]:5.1f}: z {r[1]:7.2f} V {r[2]:5.2f} course {r[3]:7.2f} phi {r[4]:6.2f} theta {r[5]:6.2f} "
               f"de {np.degrees(r[6]):6.2f} da {np.degrees(r[7]):6.2f} dr {np.degrees(r[8]):6.2f} dt {r[9]:.2f}")
     print(f"max |phi| {np.abs(log[:, 4]).max():.1f} deg, z range [{log[:, 1].min():.1f}, {log[:, 1].max():.1f}]")
+
+    print("== loiter: 180 s around a fixed point at Va_min (the case of an aircraft the MPC holds back)")
+    from rotorpy.vehicles.fixedwing_aerosonde import AEROSONDE
+    Vmin = AEROSONDE['Va_min']
+    ap = Autopilot(m, ap_dt)
+    s, d = initial_state(m, Vmin, z=700.0)
+    zs, sat_e = [], 0
+    for k in range(int(180 / ap_dt)):
+        rot = Rotation.from_quat(s[6:10])
+        chi, h, Va = guidance(np.array([0, 0, 700.0]), np.zeros(3), s[0:3], 0.15, Vmin, AEROSONDE['Va_max'])
+        d = ap.update(rot, s[10:13], rot.inv().apply(s[3:6]), s[2], s[3:6], chi, h, Va)
+        sat_e += abs(d[0]) > AEROSONDE['delta_max'] - 1e-3
+        for _ in range(sub):
+            s = rk4_step(m, s, d, 0.001)
+        zs.append(s[2])
+    zs = np.array(zs)
+    trend = (zs[-1] - zs[-6000]) / 60
+    print(f"Va_min {Vmin} m/s: altitude {zs.min():.1f}..{zs.max():.1f} m (target 700), trend in the last 60 s {trend:+.3f} m/s, "
+          f"elevator saturated {sat_e / len(zs) * 100:.0f}% -> {'PASS' if abs(trend) < 0.05 and zs.min() > 690 else 'FAIL'}")
+

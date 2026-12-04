@@ -33,7 +33,9 @@ AEROSONDE = dict(
     D_prop=20 * 0.0254, KV_rpm_per_volt=145.0, R_motor=0.042, i0=1.5, ncells=12.0,
     C_Q2=-0.01664, C_Q1=0.004970, C_Q0=0.005230, C_T2=-0.1079, C_T1=-0.06044, C_T0=0.09357,
     # operating envelope used by the guidance (not part of the mavsim file; port-side choice)
-    Va_min=18.0, Va_nom=25.0, Va_max=30.0, phi_max=np.radians(35.0), delta_max=np.radians(30.0),
+    # Va_min 21 (not 18): at 18 m/s a 35-deg loiter turn saturates the elevator and the aircraft sinks 1.2 m/s
+    # (found 2026-12-04, tools/validate_fixedwing.py loiter check); at 21 m/s it holds altitude with 10 deg margin.
+    Va_min=21.0, Va_nom=25.0, Va_max=30.0, phi_max=np.radians(35.0), delta_max=np.radians(30.0),
 )
 
 
@@ -214,7 +216,7 @@ class Autopilot(object):
         return np.array([de, da, dr, dt])
 
 
-def guidance(p_ref, v_ref, pos, k_pos=0.15, Va_min=18.0, Va_max=35.0):
+def guidance(p_ref, v_ref, pos, k_pos=0.15, Va_min=21.0, Va_max=30.0):
     """Moving-point tracking. Commanded ground velocity v_ref + k_pos (p_ref - pos), horizontal part ->
     course and speed (speed saturated to the flight envelope), altitude = reference altitude.
     World ENU in, (chi_c [NED], h_c, Va_c) out."""

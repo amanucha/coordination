@@ -11,6 +11,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import os  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rotorpy"))
+from rotorpy.vehicles.fixedwing_aerosonde import AEROSONDE  # noqa: E402
+VMIN, VMAX = AEROSONDE["Va_min"], AEROSONDE["Va_max"]
 
 d = sys.argv[1].rstrip("/")
 L = np.load(f"{d}/fixedwing_log.npz")
@@ -41,7 +45,7 @@ for i in range(n):
     a1.plot(t_mission, err[:, i], color=colors[i], label=f"aircraft {i}")
     a2.plot(t_mission, sp[:, i], color=colors[i], label=f"aircraft {i}")
     a2.plot(t_mission, sr[:, i], "--", color=colors[i], lw=1)
-a2.axhspan(18, 30, color="0.9", zorder=0, label="Aerosonde speed range")
+a2.axhspan(VMIN, VMAX, color="0.9", zorder=0, label="Aerosonde speed range")
 a1.set_ylabel("tracking error\n[mission m]")
 a2.set_ylabel("speed [m/s, physical]\n(dashed: reference)")
 a2.set_xlabel("mission time [s]")
@@ -54,9 +58,9 @@ half = n_t // 2
 print(f"{d}: {n_t} ticks, mission {n_t * 0.05:.1f} s = physical {n_t * tp:.0f} s, scale {k:g}, time {ts:g}, "
       f"consensus {float(z['consensus_time']):.2f} s")
 for i in range(n):
-    slow = np.mean(sr[:, i] < 18.0) * 100
-    fast = np.mean(sr[:, i] > 30.0) * 100
+    slow = np.mean(sr[:, i] < VMIN) * 100
+    fast = np.mean(sr[:, i] > VMAX) * 100
     print(f"  aircraft {i}: tracking error [mission m] max {err[:, i].max():.3f}, mean of 2nd half {err[half:, i].mean():.3f}; "
-          f"reference below 18 m/s {slow:.0f}% / above 30 m/s {fast:.0f}% of the time; "
+          f"reference below {VMIN:g} m/s {slow:.0f}% / above {VMAX:g} m/s {fast:.0f}% of the time; "
           f"altitude {pos[:, i, 2].min():.0f}..{pos[:, i, 2].max():.0f} m")
 print(f"  min distance between aircraft: {np.min(z['min_distances']):.3f} mission m")

@@ -4,7 +4,7 @@ from isaacsim import SimulationApp  # ISAAC: Isaac Sim must start before omni/px
 ISAAC_GUI = "--gui" in sys.argv  # ISAAC: watch the run in the Isaac Sim window
 FW_SCALE = float(sys.argv[sys.argv.index("--fw_scale") + 1]) if "--fw_scale" in sys.argv else None  # ISAAC: mission -> physical length scale
 FW_TIME = float(sys.argv[sys.argv.index("--fw_time") + 1]) if "--fw_time" in sys.argv else None  # ISAAC: mission -> physical time scale
-FW_DEFAULT_SCALING = {"circular": (190.7, 7.78), "lissajous": (357.5, 27.02)}  # ISAAC: from tools/fixedwing_scaling.py (fastest path at 27 m/s, loiter loop <= 20% of the smallest circle)
+FW_DEFAULT_SCALING = {"circular": (259.5, 10.58), "lissajous": (486.6, 36.78)}  # ISAAC: from tools/fixedwing_scaling.py (fastest path at 27 m/s, loiter loop at Va_min 21 m/s <= 20% of the smallest path size)
 simulation_app = SimulationApp({"headless": not ISAAC_GUI, "extra_args": ["--/rtx/verifyDriverVersion/enabled=false"]})  # ISAAC:
 import numpy as np
 import time
