@@ -35,7 +35,7 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 | 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`, preset `batch_2026_03_18`), `rotorpy_without_mpc_isaac.py` | automated + batch ported, rerun test passes, comparison running; `rotorpy_without_mpc.py` skipped (old script, user's decision 2026-12-04) |
 | 6 | City scenery: `--env city` (procedural) and `--env osm_bryant_park` (real OpenStreetMap city) | done (air corridor: todo) |
 | 7 | Isaac-native VARIANT: Pegasus Iris + Pegasus NonlinearController (`coordination_with_mpc_pegasus.py`) | done (see below) |
-| 8 | FIXED-WING VARIANT: Aerosonde UAVs in Isaac Sim PhysX (`coordination_with_mpc_fixedwing.py`), user request 2026-12-04 | circles done; lissajous running; tunnel/mixed impossible for a fixed-wing (see below) |
+| 8 | FIXED-WING VARIANT: Aerosonde UAVs in Isaac Sim PhysX (`coordination_with_mpc_fixedwing.py`), user request 2026-12-04 | circles + lissajous done; tunnel/mixed impossible for a fixed-wing (see below) |
 | 9 | Scenario presets `tunnel_sequential`, `tunnel_competing`, `mixed`, `lissajous` + `tools/overnight_compare.sh` (rotorpy vs Isaac, seeds 0-2) + `tools/summarize_batch.py` | done (see Results) |
 
 ## How the Isaac vehicle works
@@ -170,6 +170,48 @@ Full scenario length. Every run finished. Every output folder was checked to bel
   up to t = 33 s the max position difference is 1.6-2.3 cm (all seeds), and it first exceeds 5 cm at t = 33.30-33.50 s, as the fall starts.
 - Wall time per run: rotorpy 90-485 s, Isaac 90-628 s (tunnel_competing is the slowest: MPC ~0.15 s per solve).
 
+### The original's 2026-03-18 batch (`run_simulations.py`): original vs rotorpy re-run vs Isaac
+```bash
+cd rotorpy/examples
+python3 -u run_scenario.py batch_2026_03_18 run_simulations.py --seed 0                          # rotorpy
+~/isaacsim-env/bin/python -u run_scenario.py batch_2026_03_18 run_simulations_isaac.py --seed 0  # Isaac
+python3 ../../tools/compare_batch0318.py <original K=1_tests dir> plots <isaac plots dir> --since <start>
+```
+- The batch is circular and mixed, with 5/10/15 drones and K = 1/5/10/25 (24 runs). **It stops at run 17 (mixed, 10 drones) in the
+  original too:** `generate_mixed_trajectories()` always returns 6 paths, so with 10 drones the MPC indexes past the list
+  (`IndexError` in `mpc.F_i0`). The original's saved runs are exactly the 16 runs before that point. The Isaac batch stops at the same run.
+  (Isaac exits with code 0 even after this error, so check the log, not the exit code.)
+- **Coordination: gamma is bit-identical (max |diff| 0) in all 16 runs**, between the original's saved March runs and Isaac, and
+  between the rotorpy re-run and Isaac. Consensus times and tick counts are identical in all three.
+- Positions, rotorpy re-run vs Isaac (same seed): circular max 2.3-3.1 cm, mean 0.74-0.78 cm. Mixed: the drones fall in both from
+  ~33 s on (see "Found in the original"); up to t = 33.0 s the max difference is 2.0-3.4 cm, and it first exceeds 5 cm at
+  t = 33.00-33.40 s, as the fall starts. (The table's mixed maxima of 15-25 cm are measured up to the first drop below -0.5 m.)
+  The original's March runs had no seed, so their positions are not compared number by number.
+- Wall time: rotorpy 132 min, Isaac 36 min for the 16 runs (both ran alongside other jobs). Isaac is faster mainly because the
+  original integrates every other drone again (`mav[j].step(...)`) just to read its position, n^2 integrations per tick, while
+  Isaac reads the positions directly (deviation 1).
+
+| traj | drones | K | ticks orig / rotorpy / Isaac | consensus [s] orig / rotorpy / Isaac | gamma max diff: orig-rotorpy, rotorpy-Isaac, orig-Isaac | position diff rotorpy-Isaac [m] max / mean (before any drone < -0.5 m) |
+|---|---|---|---|---|---|---|
+| circular | 5 | 1 | 1335 / 1335 / 1335 | 26.95 / 26.95 / 26.95 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.027 / 0.0075 |
+| circular | 5 | 5 | 1339 / 1339 / 1339 | 6.55 / 6.55 / 6.55 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.026 / 0.0078 |
+| circular | 5 | 10 | 1342 / 1342 / 1342 | 5.45 / 5.45 / 5.45 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.023 / 0.0075 |
+| circular | 5 | 25 | 1342 / 1342 / 1342 | 4.85 / 4.85 / 4.85 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.024 / 0.0077 |
+| circular | 10 | 1 | 1328 / 1328 / 1328 | 11.35 / 11.35 / 11.35 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.031 / 0.0076 |
+| circular | 10 | 5 | 1335 / 1335 / 1335 | 5.70 / 5.70 / 5.70 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.027 / 0.0076 |
+| circular | 10 | 10 | 1339 / 1339 / 1339 | 4.80 / 4.80 / 4.80 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.023 / 0.0078 |
+| circular | 10 | 25 | 1340 / 1340 / 1340 | 3.75 / 3.75 / 3.75 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.024 / 0.0075 |
+| circular | 15 | 1 | 1328 / 1328 / 1328 | 6.35 / 6.35 / 6.35 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.025 / 0.0074 |
+| circular | 15 | 5 | 1336 / 1336 / 1336 | 5.40 / 5.40 / 5.40 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.025 / 0.0076 |
+| circular | 15 | 10 | 1338 / 1338 / 1338 | 4.45 / 4.45 / 4.45 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.024 / 0.0075 |
+| circular | 15 | 25 | 1339 / 1339 / 1339 | 3.65 / 3.65 / 3.65 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.024 / 0.0076 |
+| mixed | 5 | 1 | 1335 / 1335 / 1335 | 26.95 / 26.95 / 26.95 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.248 / 0.0083 (until t = 33.20 s) |
+| mixed | 5 | 5 | 1339 / 1339 / 1339 | 6.55 / 6.55 / 6.55 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.149 / 0.0079 (until t = 33.40 s) |
+| mixed | 5 | 10 | 1342 / 1342 / 1342 | 5.45 / 5.45 / 5.45 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.206 / 0.0079 (until t = 33.55 s) |
+| mixed | 5 | 25 | 1342 / 1342 / 1342 | 4.85 / 4.85 / 4.85 | 0.0e+00, 0.0e+00, 0.0e+00 | 0.218 / 0.0074 (until t = 33.55 s) |
+- The Isaac batch runs all its runs in one process; `tools/test_isaac_rerun.py` shows that a repeated run in the same process
+  is bit-identical to the first (PASS).
+
 ## Isaac-native variant: Pegasus Simulator (added 2026-11-29, chosen by the user)
 **Not the faithful port.** Here the vehicle model AND the low-level controller are Pegasus's, so the flown trajectories
 are not directly comparable with rotorpy. The MPC, the trajectories and the coordination loop are unchanged.
@@ -258,28 +300,28 @@ What it is
   airspeed->throttle, sideslip->rudder). Gains come from the book's formulas at 25 m/s, with two changes found by testing:
   roll-rate gain clamped at 0 (the formula gives a negative gain for this airframe and overshoots the bank limit), and
   integrators only active near the target (no wind-up). Guidance: the commanded velocity is the reference velocity plus
-  0.15/s times the position error; the speed is limited to 18-30 m/s.
+  0.15/s times the position error; the speed is limited to 21-30 m/s.
 - **`FixedWingReference`** stands in for SE3Control: it passes on the path point at gamma and the reference velocity
   `x_dot(gamma) * gamma_dot`. gamma_dot is estimated from consecutive gammas, which lags the MPC by one tick; at the start
   it is 1 exactly, as in `x0_gamma`.
 
 Deviations needed for a fixed-wing (all unavoidable, none touches the MPC or the coordination)
-1. **Similarity scaling** *(approved by the user 2026-12-04)*. The missions are drone-sized (paths of a few metres at 0.4-2 m/s). A fixed-wing needs 18-30 m/s and
+1. **Similarity scaling** *(approved by the user 2026-12-04)*. The missions are drone-sized (paths of a few metres at 0.4-2 m/s). A fixed-wing needs 21-30 m/s and
    turns of tens of metres. The aircraft fly a copy that is `scale` times larger and `time_scale` times slower. The fleet takes
    and returns everything in mission units, so the MPC (whose phi() costs use distances between the ORIGINAL paths, du11 = 60 m)
    sees exactly what it sees in rotorpy. The scale is chosen by `tools/fixedwing_scaling.py`: the fastest path flies at 27 m/s,
-   and a loiter loop is at most 20 % of the smallest path size.
+   and a loiter loop (78 m at 21 m/s) is at most 20 % of the smallest path size.
 2. **Start state.** A fixed-wing cannot start from the hover state the script builds (`q` = identity, rotor speeds). It starts
    in trimmed level flight at the scaled start point, heading along its path.
 3. **State fields.** `rotor_speeds` holds the propeller speed repeated 4 times, to keep the dict shape the script merges. `wind` is 0.
-4. **Speed envelope.** When a reference asks for less than 18 m/s, the aircraft loops around it (loiter). When it asks for more
+4. **Speed envelope.** When a reference asks for less than 21 m/s, the aircraft loops around it (loiter). When it asks for more
    than 30 m/s, the aircraft falls behind. Both are reported, not hidden.
 
 What a fixed-wing cannot fly
 - **tunnel_sequential / tunnel_competing / mixed:** the paths start on the ground (z = 0) and stop (speed 0), i.e. take-off and
   hover. The script refuses them unless `--fw_scale/--fw_time` are given.
 - **circles:** all three circles have the same angular rate, so the outer one needs 2.6x the speed of the inner one (1.10 vs
-  0.42 m/s). The Aerosonde has 1.67x (18-30 m/s). So the inner aircraft always loiters.
+  0.42 m/s). The Aerosonde has 1.43x (21-30 m/s). So the inner aircraft always loiters.
 
 Checks
 - `tools/validate_fixedwing.py` (no Isaac): trim at 18/25 m/s with residual < 1e-13 (35 m/s cannot be trimmed: throttle
@@ -289,12 +331,27 @@ Checks
   gamma, gamma_dot and u max |diff| = **0** over all 441 ticks, consensus 3.35 s in both. (With `path_following=False` the MPC does
   not use the vehicle state, so this must hold, and it does.)
 
-### Circles result (seed 0, scale 190.7, time 7.78: circles of 286-744 m, a 172 s flight), run `plots/2026-12-04_11-07-42`
-| aircraft | reference speed | tracking error, mission m (max / mean of 2nd half) | what happens |
-|---|---|---|---|
-| 0 (inner) | 3.7-10.6 m/s, always < 18 | 0.573 / 0.364 | loiter loops around the reference the whole time |
-| 1 (middle) | 0-19.7 m/s | 0.531 / 0.100 | two loops at the start while the MPC holds it back (gamma_dot ~ 0), then on the circle |
-| 2 (outer) | 24.5-53.9 m/s | 2.364 / 0.054 | cuts inside while the catch-up asks > 30 m/s, then on the circle |
+### Results (seed 0, Va_min 21 m/s; `python3 tools/fixedwing_report.py <run>` gives these numbers and two plots)
+Bug found and fixed on the way: with Va_min = 18 m/s, an aircraft the MPC holds back (gamma_dot ~ 0) loiters at 18 m/s, the elevator
+saturates (94 % of the time) and it sinks 1.2 m/s (lissajous: -500 m in 7 minutes). Reproduced outside Isaac at the same rate.
+With Va_min = 21 m/s it holds altitude (loiter check in `tools/validate_fixedwing.py`: PASS). All results below use 21 m/s.
 
-Minimum distance between aircraft: 0.691 mission m (132 m), vs 1.085 m for the quadrotors.
+**Circles** (`plots/2026-12-04_13-07-00`; scale 259.5, time 10.58: circles of 389-1012 m, a 233 s flight). Coordination identical to the
+quadrotor run (gamma max |diff| 0, consensus 3.35 s). Altitude 258-260 m (reference 259.5 m) for all aircraft.
+| aircraft | path speed at gamma_dot = 1 | tracking error, mission m (max / mean of 2nd half) | what happens |
+|---|---|---|---|
+| 0 (inner) | 10.3 m/s (< 21) | 0.452 / 0.294 | loiter loops all the way round |
+| 1 (middle) | 18.7 m/s (< 21) | 0.559 / 0.480 | weaves (S-turns) to lose ground speed |
+| 2 (outer) | 27.0 m/s | 2.370 / 0.057 | cuts inside while the catch-up asks > 30 m/s, then on the circle |
+
+Minimum distance between aircraft: 1.065 mission m (quadrotors: 1.085 m).
+
+**Lissajous** (`plots/2026-12-04_14-35-32`; scale 486.6, time 36.78: figure-eights about 7.8 x 0.8 km, a 52 min flight, 49 min wall time).
+Coordination identical to the quadrotor run (`plots/2026-12-04_11-23-04`: gamma, gamma_dot, u max |diff| 0, consensus 15.70 s).
+Altitude 972-974 m (reference 973.2 m) for all aircraft.
+- Max tracking error 4.4-4.6 mission m for aircraft 0-2 at t = 4-7.5 s: the start-up catch-up asks them for > 30 m/s.
+- After t = 25 s, all four aircraft stay within 0.36-0.44 mission m (mean 0.16 = the predicted loop size). They fly the long legs
+  cleanly and loop at the ends, where the path speed falls below 21 m/s (52-64 % of the time).
+- **Minimum distance 0.004 mission m (about 2 m):** all four paths cross at the centre at the same altitude, so the aircraft nearly
+  collide there. The quadrotors do the same (0.001-0.005 m in rotorpy and Isaac): the scenario has collision avoidance off (`cav=False`).
 
