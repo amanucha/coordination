@@ -264,7 +264,7 @@ What it is
   it is 1 exactly, as in `x0_gamma`.
 
 Deviations needed for a fixed-wing (all unavoidable, none touches the MPC or the coordination)
-1. **Similarity scaling.** The missions are drone-sized (paths of a few metres at 0.4-2 m/s). A fixed-wing needs 18-30 m/s and
+1. **Similarity scaling** *(approved by the user 2026-12-04)*. The missions are drone-sized (paths of a few metres at 0.4-2 m/s). A fixed-wing needs 18-30 m/s and
    turns of tens of metres. The aircraft fly a copy that is `scale` times larger and `time_scale` times slower. The fleet takes
    and returns everything in mission units, so the MPC (whose phi() costs use distances between the ORIGINAL paths, du11 = 60 m)
    sees exactly what it sees in rotorpy. The scale is chosen by `tools/fixedwing_scaling.py`: the fastest path flies at 27 m/s,
