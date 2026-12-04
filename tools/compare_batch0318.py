@@ -1,7 +1,8 @@
 """ISAAC PORT: compare the 2026-03-18 batch (run_simulations.py) across: the original's saved runs (rotorpy, March),
 the re-run in rotorpy, and the Isaac run. Runs are matched by (traj_type, num_agents, K) from simulation_results.json.
 
-    python3 tools/compare_batch0318.py <original plots dir> <rotorpy plots dir> <isaac plots dir> [--since YYYY-MM-DD_HH-MM-SS]
+    python3 tools/compare_batch0318.py <original plots dir> <rotorpy plots dir | batch log> <isaac plots dir | batch log> [--since ...]
+    e.g. ... /home/anna/rotorpy_coordination/rotorpy/examples/plots/K=1_tests tools/logs/batch0318_rotorpy.log tools/logs/batch0318_isaac.log
 """
 import glob
 import json
@@ -12,8 +13,14 @@ import numpy as np
 
 
 def index(root, since=None):
+    """root: a plots directory, or a batch log (*.log): then the folders its "Results saved in" lines name."""
     out = {}
-    for f in sorted(glob.glob(os.path.join(root, "*", "simulation_results.json"))):
+    if root.endswith(".log"):
+        base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rotorpy", "examples")
+        files = [os.path.join(base, l.split()[3], "simulation_results.json") for l in open(root) if l.startswith("Results saved in")]
+    else:
+        files = sorted(glob.glob(os.path.join(root, "*", "simulation_results.json")))
+    for f in files:
         d = os.path.dirname(f)
         if since and os.path.basename(d)[:19] < since:
             continue

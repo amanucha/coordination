@@ -175,7 +175,7 @@ Full scenario length. Every run finished. Every output folder was checked to bel
 cd rotorpy/examples
 python3 -u run_scenario.py batch_2026_03_18 run_simulations.py --seed 0                          # rotorpy
 ~/isaacsim-env/bin/python -u run_scenario.py batch_2026_03_18 run_simulations_isaac.py --seed 0  # Isaac
-python3 ../../tools/compare_batch0318.py <original K=1_tests dir> plots <isaac plots dir> --since <start>
+python3 ../../tools/compare_batch0318.py <original K=1_tests dir> ../../tools/logs/batch0318_rotorpy.log ../../tools/logs/batch0318_isaac.log
 ```
 - The batch is circular and mixed, with 5/10/15 drones and K = 1/5/10/25 (24 runs). **It stops at run 17 (mixed, 10 drones) in the
   original too:** `generate_mixed_trajectories()` always returns 6 paths, so with 10 drones the MPC indexes past the list
