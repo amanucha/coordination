@@ -32,7 +32,7 @@ Use `python -u` for Isaac when the output goes to a file. Without it, Isaac's sh
 | 2 | `isaac_multirotor.py` (PhysX vehicle) + `tools/validate_vehicle.py` against rotorpy | done (numbers below) |
 | 3 | `coordination_with_mpc_isaac.py` (copy of `coordination_with_mpc.py`, only `# ISAAC:` lines differ), `run_scenario.py`, `scenarios/circles.py` | done |
 | 4 | Circles scenario: rotorpy vs Isaac run and comparison (Crazyflie + Hummingbird) | done (see Results) |
-| 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`, preset `batch_2026_03_18`), `rotorpy_without_mpc_isaac.py` | automated + batch ported, rerun test passes, comparison running; `rotorpy_without_mpc_isaac.py` todo |
+| 5 | Automated + batch versions (`coordination_with_mpc_automated_isaac.py`, `run_simulations_isaac.py`, preset `batch_2026_03_18`), `rotorpy_without_mpc_isaac.py` | automated + batch ported, rerun test passes, comparison running; `rotorpy_without_mpc.py` skipped (old script, user's decision 2026-12-04) |
 | 6 | City scenery: `--env city` (procedural) and `--env osm_bryant_park` (real OpenStreetMap city) | done (air corridor: todo) |
 | 7 | Isaac-native VARIANT: Pegasus Iris + Pegasus NonlinearController (`coordination_with_mpc_pegasus.py`) | done (see below) |
 | 8 | FIXED-WING VARIANT: Aerosonde UAVs in Isaac Sim PhysX (`coordination_with_mpc_fixedwing.py`), user request 2026-12-04 | circles done; lissajous running; tunnel/mixed impossible for a fixed-wing (see below) |
@@ -118,6 +118,9 @@ In addition, all 103 files of the original repo (7ed13a9) were compared byte for
   not of the simulator. It was not investigated further, because fixing it would mean changing the original.
 - **Tunnel trajectories reset the random seed.** `generate_tunnel_trajectories.py` calls `np.random.seed(42)`, which overrides
   `--seed`. Tunnel runs are therefore fully deterministic, and seeds 0/1/2 give bit-identical runs (checked: max |diff| 0).
+- **`rotorpy_without_mpc.py` does not run.** Line 68 uses `z`, which is not defined anywhere (`NameError: name 'z' is not defined`,
+  checked 2026-12-04 at the baseline, in rotorpy). `config.py` had `z = 1` until commit 49b8eb5 "Clean and refactor"
+  removed it; this script was last edited before that. **Not ported, by the user's decision (2026-12-04): it is an old script.**
 - **`config.json` of the automated script is misleading.** `coordination_with_mpc_automated.py` writes the `config.py` globals to
   `config.json`, not the per-run parameters (K, num_agents, traj_type). The real values are in `simulation_results.json`.
 
