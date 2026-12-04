@@ -1,0 +1,133 @@
+{
+    "traj_type": "mixed",
+    "sequential": false,
+    "competing": false,
+    "world_limits": [
+        -60,
+        60,
+        -60,
+        60,
+        -60,
+        60
+    ],
+    "nx": 2,
+    "nu": 1,
+    "K": 10,
+    "h": 0.05,
+    "t_final": 70,
+    "T": 1400,
+    "num_agents": 4,
+    "sequential_parameter": 4,
+    "alpha": [
+        15,
+        25,
+        35,
+        45
+    ],
+    "delays": [
+        4.5,
+        6,
+        0,
+        3.5,
+        2.5,
+        5,
+        3.5,
+        6,
+        2,
+        4,
+        5.5,
+        1,
+        6,
+        3.5,
+        2,
+        5.5,
+        3.8,
+        5.7,
+        3.3,
+        0,
+        4.2,
+        0.5,
+        1.2,
+        3.2,
+        0,
+        5.7,
+        2.5,
+        6.2,
+        1.8,
+        4.3,
+        5.8,
+        1.2,
+        6.5,
+        3.4,
+        2.6,
+        5.6,
+        0.9,
+        0,
+        3.4,
+        0
+    ],
+    "path_following": false,
+    "delta": 1,
+    "coeff": 0.05,
+    "cav": false,
+    "coeff_f_i2": 70,
+    "coeff_agent": 1,
+    "du11": 60.0,
+    "dupc": [
+        2.25,
+        2.5,
+        2.7,
+        2.8
+    ],
+    "drones_with_wind": [
+        4,
+        5
+    ],
+    "wind_duration": 200.0,
+    "initial_wind_speed": 5,
+    "communication_is_disturbed": false,
+    "communication_disturbance_interval": 70,
+    "no_communication_percentage": 0.7,
+    "with_delay": false,
+    "delay_during_the_whole_mission": false,
+    "stop_at_consensus": false,
+    "u_min": [
+        -6
+    ],
+    "u_max": [
+        6
+    ],
+    "x_min_config": [
+        0,
+        0.0
+    ],
+    "x_minimums": [
+        [
+            0,
+            0.2
+        ],
+        [
+            0,
+            0.5
+        ],
+        [
+            0,
+            0.7
+        ],
+        [
+            0,
+            1.1
+        ]
+    ],
+    "x_max": [
+        null,
+        2
+    ],
+    "mean_execution_time": 0.0030405078133243385,
+    "max_execution_time": 0.00621795654296875,
+    "consensus_time": 3.25,
+    "s_star1": 0,
+    "s_star2": 85,
+    "s_star1_competing": 0,
+    "s_star2_competing": 85
+}

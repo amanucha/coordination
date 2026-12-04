@@ -1,5 +1,8 @@
 # coordination: rotorpy_coordination on Isaac Sim
 
+**Results gallery (plots, gamma, animations): [results/README.md](results/README.md)** · porting notes and all numbers: [PORTING.md](PORTING.md)
+
+
 The multi-drone MPC coordination simulations from [rotorpy_coordination](https://github.com/amanucha/rotorpy_coordination),
 with NVIDIA Isaac Sim 4.5 (PhysX) as the simulator. The MPC, the coordination logic, the trajectories and the controller are
 byte-identical to the original (`tools/check_algorithms_unchanged.sh`). Only the vehicle simulator changes.

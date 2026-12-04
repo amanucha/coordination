@@ -1,0 +1,183 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Isaac Sim port: results</title><style>body{font-family:sans-serif;margin:20px;background:#fafafa}h2{margin-top:40px;border-bottom:1px solid #ccc}table{border-collapse:collapse}td{vertical-align:top;padding:4px;text-align:center;font-size:13px}img{width:360px;border:1px solid #ddd;background:#fff}th{padding:4px}</style></head><body>
+<h1>rotorpy vs Isaac Sim (quadrotor), and the fixed-wing variant: seed 0</h1>
+<p>Click an image to open it full size. One column per simulator; the run folder is under each heading. In every pair, gamma and gamma_dot are identical in rotorpy and Isaac (see PORTING.md). Fixed-wing plots are in physical metres (the paths are scaled up), the gamma plots in mission units.</p>
+<h2>Circles (3 drones)</h2><table><tr><th></th>
+<th>rotorpy<br><small>2026-12-04_15-01-25</small></th>
+<th>Isaac Sim, quadrotor<br><small>2026-12-04_15-01-53</small></th>
+<th>Isaac Sim, fixed-wing<br><small>2026-12-04_13-07-00</small></th>
+</tr>
+<tr><td><b>video</b><br><small>2x real time</small></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_15-01-25/animation.mp4"></video></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_15-01-53/animation.mp4"></video></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_13-07-00/animation.mp4"></video></td>
+</tr>
+<tr><td><b>Gammas</b></td>
+<td><a href="2026-12-04_15-01-25/Gammas.png"><img src="2026-12-04_15-01-25/Gammas.png"></a></td>
+<td><a href="2026-12-04_15-01-53/Gammas.png"><img src="2026-12-04_15-01-53/Gammas.png"></a></td>
+<td><a href="2026-12-04_13-07-00/Gammas.png"><img src="2026-12-04_13-07-00/Gammas.png"></a></td>
+</tr>
+<tr><td><b>Gamma_Dots</b></td>
+<td><a href="2026-12-04_15-01-25/Gamma_Dots.png"><img src="2026-12-04_15-01-25/Gamma_Dots.png"></a></td>
+<td><a href="2026-12-04_15-01-53/Gamma_Dots.png"><img src="2026-12-04_15-01-53/Gamma_Dots.png"></a></td>
+<td><a href="2026-12-04_13-07-00/Gamma_Dots.png"><img src="2026-12-04_13-07-00/Gamma_Dots.png"></a></td>
+</tr>
+<tr><td><b>trajectories_2d_with_desired</b></td>
+<td><a href="2026-12-04_15-01-25/trajectories_2d_with_desired.jpg"><img src="2026-12-04_15-01-25/trajectories_2d_with_desired.jpg"></a></td>
+<td><a href="2026-12-04_15-01-53/trajectories_2d_with_desired.jpg"><img src="2026-12-04_15-01-53/trajectories_2d_with_desired.jpg"></a></td>
+<td><a href="2026-12-04_13-07-00/trajectories_2d_with_desired.jpg"><img src="2026-12-04_13-07-00/trajectories_2d_with_desired.jpg"></a></td>
+</tr>
+<tr><td><b>trajectories</b></td>
+<td><a href="2026-12-04_15-01-25/trajectories.jpg"><img src="2026-12-04_15-01-25/trajectories.jpg"></a></td>
+<td><a href="2026-12-04_15-01-53/trajectories.jpg"><img src="2026-12-04_15-01-53/trajectories.jpg"></a></td>
+<td><a href="2026-12-04_13-07-00/trajectories.jpg"><img src="2026-12-04_13-07-00/trajectories.jpg"></a></td>
+</tr>
+<tr><td><b>Distances</b></td>
+<td><a href="2026-12-04_15-01-25/Distances.png"><img src="2026-12-04_15-01-25/Distances.png"></a></td>
+<td><a href="2026-12-04_15-01-53/Distances.png"><img src="2026-12-04_15-01-53/Distances.png"></a></td>
+<td><a href="2026-12-04_13-07-00/Distances.png"><img src="2026-12-04_13-07-00/Distances.png"></a></td>
+</tr>
+<tr><td><b>fixedwing_tracks</b></td>
+<td>-</td>
+<td>-</td>
+<td><a href="2026-12-04_13-07-00/fixedwing_tracks.png"><img src="2026-12-04_13-07-00/fixedwing_tracks.png"></a></td>
+</tr>
+<tr><td><b>fixedwing_errors</b></td>
+<td>-</td>
+<td>-</td>
+<td><a href="2026-12-04_13-07-00/fixedwing_errors.png"><img src="2026-12-04_13-07-00/fixedwing_errors.png"></a></td>
+</tr>
+</table>
+<h2>Tunnel, sequential cost</h2><table><tr><th></th>
+<th>rotorpy<br><small>2026-12-04_01-27-42</small></th>
+<th>Isaac Sim, quadrotor<br><small>2026-12-04_01-30-27</small></th>
+</tr>
+<tr><td><b>video</b><br><small>2x real time</small></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_01-27-42/animation.mp4"></video></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_01-30-27/animation.mp4"></video></td>
+</tr>
+<tr><td><b>Gammas</b></td>
+<td><a href="2026-12-04_01-27-42/Gammas.png"><img src="2026-12-04_01-27-42/Gammas.png"></a></td>
+<td><a href="2026-12-04_01-30-27/Gammas.png"><img src="2026-12-04_01-30-27/Gammas.png"></a></td>
+</tr>
+<tr><td><b>Gamma_Dots</b></td>
+<td><a href="2026-12-04_01-27-42/Gamma_Dots.png"><img src="2026-12-04_01-27-42/Gamma_Dots.png"></a></td>
+<td><a href="2026-12-04_01-30-27/Gamma_Dots.png"><img src="2026-12-04_01-30-27/Gamma_Dots.png"></a></td>
+</tr>
+<tr><td><b>trajectories_2d_with_desired</b></td>
+<td><a href="2026-12-04_01-27-42/trajectories_2d_with_desired.jpg"><img src="2026-12-04_01-27-42/trajectories_2d_with_desired.jpg"></a></td>
+<td><a href="2026-12-04_01-30-27/trajectories_2d_with_desired.jpg"><img src="2026-12-04_01-30-27/trajectories_2d_with_desired.jpg"></a></td>
+</tr>
+<tr><td><b>trajectories</b></td>
+<td><a href="2026-12-04_01-27-42/trajectories.jpg"><img src="2026-12-04_01-27-42/trajectories.jpg"></a></td>
+<td><a href="2026-12-04_01-30-27/trajectories.jpg"><img src="2026-12-04_01-30-27/trajectories.jpg"></a></td>
+</tr>
+<tr><td><b>Distances</b></td>
+<td><a href="2026-12-04_01-27-42/Distances.png"><img src="2026-12-04_01-27-42/Distances.png"></a></td>
+<td><a href="2026-12-04_01-30-27/Distances.png"><img src="2026-12-04_01-30-27/Distances.png"></a></td>
+</tr>
+</table>
+<h2>Tunnel, competing cost</h2><table><tr><th></th>
+<th>rotorpy<br><small>2026-12-04_11-07-57</small></th>
+<th>Isaac Sim, quadrotor<br><small>2026-12-04_11-18-23</small></th>
+</tr>
+<tr><td><b>video</b><br><small>2x real time</small></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_11-07-57/animation.mp4"></video></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_11-18-23/animation.mp4"></video></td>
+</tr>
+<tr><td><b>Gammas</b></td>
+<td><a href="2026-12-04_11-07-57/Gammas.png"><img src="2026-12-04_11-07-57/Gammas.png"></a></td>
+<td><a href="2026-12-04_11-18-23/Gammas.png"><img src="2026-12-04_11-18-23/Gammas.png"></a></td>
+</tr>
+<tr><td><b>Gamma_Dots</b></td>
+<td><a href="2026-12-04_11-07-57/Gamma_Dots.png"><img src="2026-12-04_11-07-57/Gamma_Dots.png"></a></td>
+<td><a href="2026-12-04_11-18-23/Gamma_Dots.png"><img src="2026-12-04_11-18-23/Gamma_Dots.png"></a></td>
+</tr>
+<tr><td><b>trajectories_2d_with_desired</b></td>
+<td><a href="2026-12-04_11-07-57/trajectories_2d_with_desired.jpg"><img src="2026-12-04_11-07-57/trajectories_2d_with_desired.jpg"></a></td>
+<td><a href="2026-12-04_11-18-23/trajectories_2d_with_desired.jpg"><img src="2026-12-04_11-18-23/trajectories_2d_with_desired.jpg"></a></td>
+</tr>
+<tr><td><b>trajectories</b></td>
+<td><a href="2026-12-04_11-07-57/trajectories.jpg"><img src="2026-12-04_11-07-57/trajectories.jpg"></a></td>
+<td><a href="2026-12-04_11-18-23/trajectories.jpg"><img src="2026-12-04_11-18-23/trajectories.jpg"></a></td>
+</tr>
+<tr><td><b>Distances</b></td>
+<td><a href="2026-12-04_11-07-57/Distances.png"><img src="2026-12-04_11-07-57/Distances.png"></a></td>
+<td><a href="2026-12-04_11-18-23/Distances.png"><img src="2026-12-04_11-18-23/Distances.png"></a></td>
+</tr>
+</table>
+<h2>Mixed (the drones fall after ~33 s in both simulators, as in the original)</h2><table><tr><th></th>
+<th>rotorpy<br><small>2026-12-04_11-19-56</small></th>
+<th>Isaac Sim, quadrotor<br><small>2026-12-04_11-21-24</small></th>
+</tr>
+<tr><td><b>video</b><br><small>2x real time</small></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_11-19-56/animation.mp4"></video></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_11-21-24/animation.mp4"></video></td>
+</tr>
+<tr><td><b>Gammas</b></td>
+<td><a href="2026-12-04_11-19-56/Gammas.png"><img src="2026-12-04_11-19-56/Gammas.png"></a></td>
+<td><a href="2026-12-04_11-21-24/Gammas.png"><img src="2026-12-04_11-21-24/Gammas.png"></a></td>
+</tr>
+<tr><td><b>Gamma_Dots</b></td>
+<td><a href="2026-12-04_11-19-56/Gamma_Dots.png"><img src="2026-12-04_11-19-56/Gamma_Dots.png"></a></td>
+<td><a href="2026-12-04_11-21-24/Gamma_Dots.png"><img src="2026-12-04_11-21-24/Gamma_Dots.png"></a></td>
+</tr>
+<tr><td><b>trajectories_2d_with_desired</b></td>
+<td><a href="2026-12-04_11-19-56/trajectories_2d_with_desired.jpg"><img src="2026-12-04_11-19-56/trajectories_2d_with_desired.jpg"></a></td>
+<td><a href="2026-12-04_11-21-24/trajectories_2d_with_desired.jpg"><img src="2026-12-04_11-21-24/trajectories_2d_with_desired.jpg"></a></td>
+</tr>
+<tr><td><b>trajectories</b></td>
+<td><a href="2026-12-04_11-19-56/trajectories.jpg"><img src="2026-12-04_11-19-56/trajectories.jpg"></a></td>
+<td><a href="2026-12-04_11-21-24/trajectories.jpg"><img src="2026-12-04_11-21-24/trajectories.jpg"></a></td>
+</tr>
+<tr><td><b>Distances</b></td>
+<td><a href="2026-12-04_11-19-56/Distances.png"><img src="2026-12-04_11-19-56/Distances.png"></a></td>
+<td><a href="2026-12-04_11-21-24/Distances.png"><img src="2026-12-04_11-21-24/Distances.png"></a></td>
+</tr>
+</table>
+<h2>Lissajous</h2><table><tr><th></th>
+<th>rotorpy<br><small>2026-12-04_11-23-04</small></th>
+<th>Isaac Sim, quadrotor<br><small>2026-12-04_11-24-47</small></th>
+<th>Isaac Sim, fixed-wing<br><small>2026-12-04_14-35-32</small></th>
+</tr>
+<tr><td><b>video</b><br><small>2x real time</small></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_11-23-04/animation.mp4"></video></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_11-24-47/animation.mp4"></video></td>
+<td><video controls preload="metadata" width="360" src="2026-12-04_14-35-32/animation.mp4"></video></td>
+</tr>
+<tr><td><b>Gammas</b></td>
+<td><a href="2026-12-04_11-23-04/Gammas.png"><img src="2026-12-04_11-23-04/Gammas.png"></a></td>
+<td><a href="2026-12-04_11-24-47/Gammas.png"><img src="2026-12-04_11-24-47/Gammas.png"></a></td>
+<td><a href="2026-12-04_14-35-32/Gammas.png"><img src="2026-12-04_14-35-32/Gammas.png"></a></td>
+</tr>
+<tr><td><b>Gamma_Dots</b></td>
+<td><a href="2026-12-04_11-23-04/Gamma_Dots.png"><img src="2026-12-04_11-23-04/Gamma_Dots.png"></a></td>
+<td><a href="2026-12-04_11-24-47/Gamma_Dots.png"><img src="2026-12-04_11-24-47/Gamma_Dots.png"></a></td>
+<td><a href="2026-12-04_14-35-32/Gamma_Dots.png"><img src="2026-12-04_14-35-32/Gamma_Dots.png"></a></td>
+</tr>
+<tr><td><b>trajectories_2d_with_desired</b></td>
+<td><a href="2026-12-04_11-23-04/trajectories_2d_with_desired.jpg"><img src="2026-12-04_11-23-04/trajectories_2d_with_desired.jpg"></a></td>
+<td><a href="2026-12-04_11-24-47/trajectories_2d_with_desired.jpg"><img src="2026-12-04_11-24-47/trajectories_2d_with_desired.jpg"></a></td>
+<td><a href="2026-12-04_14-35-32/trajectories_2d_with_desired.jpg"><img src="2026-12-04_14-35-32/trajectories_2d_with_desired.jpg"></a></td>
+</tr>
+<tr><td><b>trajectories</b></td>
+<td><a href="2026-12-04_11-23-04/trajectories.jpg"><img src="2026-12-04_11-23-04/trajectories.jpg"></a></td>
+<td><a href="2026-12-04_11-24-47/trajectories.jpg"><img src="2026-12-04_11-24-47/trajectories.jpg"></a></td>
+<td><a href="2026-12-04_14-35-32/trajectories.jpg"><img src="2026-12-04_14-35-32/trajectories.jpg"></a></td>
+</tr>
+<tr><td><b>Distances</b></td>
+<td><a href="2026-12-04_11-23-04/Distances.png"><img src="2026-12-04_11-23-04/Distances.png"></a></td>
+<td><a href="2026-12-04_11-24-47/Distances.png"><img src="2026-12-04_11-24-47/Distances.png"></a></td>
+<td><a href="2026-12-04_14-35-32/Distances.png"><img src="2026-12-04_14-35-32/Distances.png"></a></td>
+</tr>
+<tr><td><b>fixedwing_tracks</b></td>
+<td>-</td>
+<td>-</td>
+<td><a href="2026-12-04_14-35-32/fixedwing_tracks.png"><img src="2026-12-04_14-35-32/fixedwing_tracks.png"></a></td>
+</tr>
+<tr><td><b>fixedwing_errors</b></td>
+<td>-</td>
+<td>-</td>
+<td><a href="2026-12-04_14-35-32/fixedwing_errors.png"><img src="2026-12-04_14-35-32/fixedwing_errors.png"></a></td>
+</tr>
+</table>
+<h2>The original's March batch (16 runs per simulator)</h2><p>Run folders: the "Results saved in" lines of tools/logs/batch0318_rotorpy.log and tools/logs/batch0318_isaac.log. Comparison table: PORTING.md.</p></body></html>

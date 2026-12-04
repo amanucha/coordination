@@ -1,0 +1,97 @@
+{
+    "traj_type": "lissajous",
+    "sequential": false,
+    "competing": false,
+    "world_limits": [
+        -10,
+        10,
+        -10,
+        60,
+        -10,
+        10
+    ],
+    "nx": 2,
+    "nu": 1,
+    "K": 10,
+    "h": 0.05,
+    "t_final": 100,
+    "T": 2000,
+    "num_agents": 4,
+    "sequential_parameter": -3,
+    "alpha": [
+        15,
+        25,
+        35,
+        45
+    ],
+    "delays": [
+        0,
+        3,
+        7,
+        31
+    ],
+    "path_following": false,
+    "delta": 1,
+    "coeff": 0.05,
+    "cav": false,
+    "coeff_f_i2": 70,
+    "coeff_agent": 1,
+    "du11": 60.0,
+    "dupc": [
+        2.25,
+        2.5,
+        2.7,
+        2.8
+    ],
+    "drones_with_wind": [
+        4,
+        5
+    ],
+    "wind_duration": 200.0,
+    "initial_wind_speed": 5,
+    "communication_is_disturbed": false,
+    "communication_disturbance_interval": 70,
+    "no_communication_percentage": 0.7,
+    "with_delay": false,
+    "delay_during_the_whole_mission": false,
+    "stop_at_consensus": false,
+    "u_min": [
+        -6
+    ],
+    "u_max": [
+        6
+    ],
+    "x_min_config": [
+        0,
+        0.0
+    ],
+    "x_minimums": [
+        [
+            0,
+            0.2
+        ],
+        [
+            0,
+            0.5
+        ],
+        [
+            0,
+            0.7
+        ],
+        [
+            0,
+            1.1
+        ]
+    ],
+    "x_max": [
+        null,
+        2
+    ],
+    "mean_execution_time": 0.0023112786302617286,
+    "max_execution_time": 0.011809587478637695,
+    "consensus_time": 15.700000000000001,
+    "s_star1": 0,
+    "s_star2": 85,
+    "s_star1_competing": 0,
+    "s_star2_competing": 85
+}
